@@ -10,7 +10,7 @@ Navegador (iPhone / computadora)
         │  Firebase JS SDK
         ▼
 Firebase (plan gratuito Spark)
-  ├─ Authentication   → cuentas (correo + contraseña, sin registro público)
+  ├─ Authentication   → cuentas (usuario + contraseña; correo interno invisible)
   ├─ Cloud Firestore  → datos: accesos, prendas, fichas, medidas, versiones…
   └─ Security Rules   → LA SEGURIDAD: Firebase las evalúa en cada lectura/escritura
 ```
@@ -21,7 +21,7 @@ Firebase (plan gratuito Spark)
 |---|---|
 | Servidor Next.js en Firebase App Hosting | Archivos estáticos en GitHub Pages |
 | Cookie de sesión verificada en servidor | Sesión de Firebase Authentication en el navegador |
-| Rol como *custom claim* (Admin SDK) | Rol en Firestore `users/{correo}` |
+| Rol como *custom claim* (Admin SDK) | Rol en Firestore `users/{usuario}` |
 | Escrituras por acciones de servidor | Escrituras desde el navegador, limitadas por Security Rules |
 
 **Qué se pierde:** no hay código de servidor propio. Lo que requiera secretos o procesos seguros (crear cuentas desde la app, generar miniaturas) no es posible por ahora; las cuentas se crean en la consola de Firebase.
@@ -54,7 +54,7 @@ src/
       no-access/             Acceso denegado
   components/
     auth-provider.tsx        Estado de sesión + perfil (rol) en tiempo real
-    app-shell.tsx            Encabezado y pantallas de verificación / sin acceso
+    app-shell.tsx            Encabezado y pantalla "sin acceso"
     ui/                      Componentes de shadcn/ui
   i18n/                      Idiomas y textos (es.json, en.json)
   lib/
@@ -83,11 +83,11 @@ Cada página existe por idioma; `public/index.html` envía al idioma guardado en
 Medidas en milímetros enteros, una ficha por color (ID = variante), copias en lugar de enlaces y versiones inmutables.
 
 ### 4.4 Inicio de sesión y permisos
-- Firebase Authentication en el navegador (correo + contraseña). Registro público desactivado en la consola.
-- Rol en `users/{correo en minúsculas}`: `{ role, active }`. Solo cuenta con **correo verificado**.
+- Firebase Authentication en el navegador con **nombre de usuario**: la app usa un correo interno `usuario-xxxxxxxx@trco-spec-manager.firebaseapp.com` (nunca envía correos). Cada persona crea su contraseña con un **código de invitación** de un solo uso que genera el Administrador (`src/lib/auth/account.ts`).
+- Rol en `users/{usuario}`: `{ role, active, uid }`. Solo cuenta la cuenta de Firebase cuyo `uid` quedó unido al usar el código. El primer Administrador se crea en la pantalla de configuración inicial (`config/setup`), una sola vez.
 - `AuthProvider` escucha el perfil en tiempo real: si el Administrador cambia el rol o desactiva la cuenta, la app reacciona al instante.
 - `src/lib/auth/permissions.ts` define qué puede hacer cada rol (para mostrar u ocultar). **Las Security Rules imponen lo mismo en Firebase.**
-- Protecciones en las reglas: nadie cambia su propio rol ni se desactiva (siempre queda un Administrador), correos en minúsculas, campos permitidos, versiones aprobadas inmutables, registros de actividad solo a nombre propio y con hora del servidor.
+- Protecciones en las reglas: nadie cambia su propio rol ni se desactiva (siempre queda un Administrador), nombres de usuario válidos, códigos de un solo uso, campos permitidos, versiones aprobadas inmutables, registros de actividad solo a nombre propio y con hora del servidor.
 
 ### 4.5 shadcn/ui instalado manualmente
 El instalador de shadcn/ui no pudo conectarse a su registro desde el entorno de desarrollo; los componentes se copiaron del código oficial (estilo *new-york-v4*) y `components.json` está configurado.
@@ -98,6 +98,6 @@ No permite cabeceras HTTP personalizadas; la app indica `noindex` para no aparec
 ## 5. Seguridad por capas
 
 1. **Interfaz:** oculta acciones no permitidas (comodidad).
-2. **Firebase Security Rules:** validan sesión, correo verificado, rol activo y datos en cada operación. **Es la barrera real.**
+2. **Firebase Security Rules:** validan sesión, cuenta unida, rol activo y datos en cada operación. **Es la barrera real.**
 3. **Registro de actividades:** inicios de sesión y cambios de acceso.
 4. **App Check** (opcional futuro): requiere reCAPTCHA; se evaluará.

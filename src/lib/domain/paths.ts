@@ -5,6 +5,9 @@
 
 export const COLLECTIONS = {
   users: "users",
+  invites: "invites",
+  logins: "logins",
+  config: "config",
   garments: "garments",
   garmentVariants: "garmentVariants",
   artworks: "artworks",

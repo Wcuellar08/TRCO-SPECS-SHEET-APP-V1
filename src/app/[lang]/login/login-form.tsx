@@ -1,7 +1,7 @@
 "use client";
 
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { LoaderCircle } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -11,22 +11,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Locale } from "@/i18n/config";
-import { logActivity } from "@/lib/activity";
-import { mapFirebaseAuthError } from "@/lib/auth/client-errors";
+import { isSetupDone, signInWithUsername } from "@/lib/auth/account";
 import { safeNextPath } from "@/lib/auth/navigation";
-import { ERROR_MESSAGES, type ErrorCode } from "@/lib/errors";
+import { AppError, ERROR_MESSAGES, type ErrorCode } from "@/lib/errors";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 type Texts = {
-  email: string;
+  username: string;
   password: string;
   submit: string;
   submitting: string;
-  forgot: string;
-  resetSent: string;
-  resetNeedsEmail: string;
   notConfigured: string;
+  setupNeeded: string;
+  setupLink: string;
 };
+
+function toErrorCode(error: unknown): ErrorCode {
+  if (error instanceof AppError) return error.code;
+  const code = (error as { code?: string }).code;
+  if (code === "permission-denied") return "FORBIDDEN";
+  if (code === "unavailable") return "NETWORK";
+  return "UNKNOWN";
+}
 
 export function LoginForm({ lang, t }: { lang: Locale; t: Texts }) {
   const auth = useAuth();
@@ -36,7 +42,7 @@ export function LoginForm({ lang, t }: { lang: Locale; t: Texts }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
 
   const destination = safeNextPath(searchParams.get("next"), `/${lang}/`);
 
@@ -47,55 +53,28 @@ export function LoginForm({ lang, t }: { lang: Locale; t: Texts }) {
     }
   }, [auth.status, destination, router]);
 
-  function readField(name: string): string {
-    return String(new FormData(formRef.current ?? undefined).get(name) ?? "");
-  }
+  // Si la app todavía no tiene Administrador, ofrecer la configuración inicial.
+  useEffect(() => {
+    if (auth.status !== "signedOut") return;
+    isSetupDone(getFirebaseClient().db)
+      .then((done) => setNeedsSetup(!done))
+      .catch(() => null);
+  }, [auth.status]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const email = readField("email").trim();
-    const password = readField("password");
-    if (!email || !password) {
-      setError("VALIDATION");
-      return;
-    }
+    const data = new FormData(formRef.current ?? undefined);
     setPending(true);
     setError(null);
-    setInfo(null);
     try {
       const { auth: firebaseAuth, db } = getFirebaseClient();
-      const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
-      await logActivity(db, {
-        actorUid: credential.user.uid,
-        actorEmail: credential.user.email ?? email,
-        action: "login",
-        entityType: "user",
-        entityId: credential.user.uid,
-        summary: "Inicio de sesión / Sign in",
-      });
+      await signInWithUsername(firebaseAuth, db, String(data.get("username") ?? ""), String(data.get("password") ?? ""));
       router.replace(destination);
     } catch (err) {
-      setError(mapFirebaseAuthError((err as { code?: string }).code));
+      setError(toErrorCode(err));
     } finally {
       setPending(false);
     }
-  }
-
-  async function onForgot() {
-    setError(null);
-    const email = readField("email").trim();
-    if (!email) {
-      setInfo(t.resetNeedsEmail);
-      return;
-    }
-    try {
-      const { auth: firebaseAuth } = getFirebaseClient();
-      firebaseAuth.languageCode = lang;
-      await sendPasswordResetEmail(firebaseAuth, email);
-    } catch {
-      // Por seguridad no se indica si el correo existe o no.
-    }
-    setInfo(t.resetSent);
   }
 
   if (auth.status === "unconfigured") {
@@ -107,32 +86,34 @@ export function LoginForm({ lang, t }: { lang: Locale; t: Texts }) {
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="grid gap-4" noValidate>
-      {error && (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>{ERROR_MESSAGES[error][lang]}</AlertDescription>
+    <>
+      {needsSetup && (
+        <Alert role="status" data-testid="setup-needed">
+          <AlertDescription>
+            {t.setupNeeded}{" "}
+            <Link href={`/${lang}/setup/`} className="font-medium underline underline-offset-4">{t.setupLink}</Link>
+          </AlertDescription>
         </Alert>
       )}
-      {info && (
-        <Alert role="status">
-          <AlertDescription>{info}</AlertDescription>
-        </Alert>
-      )}
-      <div className="grid gap-2">
-        <Label htmlFor="email">{t.email}</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="password">{t.password}</Label>
-        <Input id="password" name="password" type="password" autoComplete="current-password" required />
-      </div>
-      <Button type="submit" disabled={pending}>
-        {pending && <LoaderCircle className="animate-spin" />}
-        {pending ? t.submitting : t.submit}
-      </Button>
-      <button type="button" onClick={onForgot} className="text-muted-foreground text-sm underline underline-offset-4">
-        {t.forgot}
-      </button>
-    </form>
+      <form ref={formRef} onSubmit={onSubmit} className="grid gap-4" noValidate>
+        {error && (
+          <Alert variant="destructive" role="alert">
+            <AlertDescription>{ERROR_MESSAGES[error][lang]}</AlertDescription>
+          </Alert>
+        )}
+        <div className="grid gap-2">
+          <Label htmlFor="username">{t.username}</Label>
+          <Input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="password">{t.password}</Label>
+          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+        </div>
+        <Button type="submit" disabled={pending}>
+          {pending && <LoaderCircle className="animate-spin" />}
+          {pending ? t.submitting : t.submit}
+        </Button>
+      </form>
+    </>
   );
 }

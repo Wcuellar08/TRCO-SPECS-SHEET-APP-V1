@@ -56,7 +56,8 @@ describe("placementSchema y userSchema", () => {
     expect(r.success).toBe(true);
   });
   it("solo existen los tres roles", () => {
-    expect(userSchema.safeParse({ email: "a@b.com", displayName: "A", role: "admin", active: true }).success).toBe(true);
-    expect(userSchema.safeParse({ email: "a@b.com", displayName: "A", role: "owner", active: true }).success).toBe(false);
+    expect(userSchema.safeParse({ username: "ana", displayName: "A", role: "admin", active: true }).success).toBe(true);
+    expect(userSchema.safeParse({ username: "ana", displayName: "A", role: "owner", active: true }).success).toBe(false);
+    expect(userSchema.safeParse({ username: "Ana Pérez", displayName: "A", role: "admin", active: true }).success).toBe(false);
   });
 });

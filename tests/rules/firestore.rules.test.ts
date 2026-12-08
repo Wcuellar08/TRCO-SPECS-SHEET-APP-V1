@@ -1,8 +1,8 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
-import { as, createEnv, emailOf, seedProfiles } from "./setup";
+import { as, asAccount, authEmail, createEnv, seedProfiles } from "./setup";
 
 let env: RulesTestEnvironment;
 
@@ -30,15 +30,22 @@ describe("lectura", () => {
   it("sin sesión no se lee nada", async () => {
     const db = env.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(db, "garments/g1")));
-    await assertFails(getDoc(doc(db, "users", emailOf("admin"))));
+    await assertFails(getDoc(doc(db, "users", "admin")));
   });
 
   it("con cuenta pero sin acceso registrado no se lee nada", async () => {
     await assertFails(getDoc(doc(as(env, "stranger").firestore(), "garments/g1")));
   });
 
-  it("con correo sin verificar no se lee nada, aunque tenga rol", async () => {
-    await assertFails(getDoc(doc(as(env, "admin", { verified: false }).firestore(), "garments/g1")));
+  it("otra cuenta con el mismo nombre de usuario no sirve (el uid no coincide)", async () => {
+    const impostor = asAccount(env, "otro-uid", authEmail("admin", "zzzz9999")).firestore();
+    await assertFails(getDoc(doc(impostor, "garments/g1")));
+    await assertFails(getDoc(doc(impostor, "users", "admin")));
+  });
+
+  it("correos que no son de la app no sirven", async () => {
+    const db = asAccount(env, "admin-uid", "admin-abcd1234@otro-dominio.com").firestore();
+    await assertFails(getDoc(doc(db, "garments/g1")));
   });
 
   it("una cuenta desactivada no lee nada", async () => {
@@ -56,9 +63,8 @@ describe("lectura", () => {
   });
 
   it("cada usuario lee su propio acceso; solo el Administrador lee la lista", async () => {
-    await assertSucceeds(getDoc(doc(as(env, "viewer").firestore(), "users", emailOf("viewer"))));
-    await assertSucceeds(getDoc(doc(as(env, "stranger").firestore(), "users", emailOf("stranger"))));
-    await assertFails(getDoc(doc(as(env, "viewer").firestore(), "users", emailOf("admin"))));
+    await assertSucceeds(getDoc(doc(as(env, "viewer").firestore(), "users", "viewer")));
+    await assertFails(getDoc(doc(as(env, "viewer").firestore(), "users", "admin")));
     await assertFails(getDocs(collection(as(env, "editor").firestore(), "users")));
     await assertSucceeds(getDocs(collection(as(env, "admin").firestore(), "users")));
   });
@@ -100,47 +106,141 @@ describe("escritura del catálogo", () => {
 });
 
 describe("gestión de accesos", () => {
-  const newUser = (email: string, role = "editor") => ({ email, displayName: "Nueva", role, active: true, locale: "es" });
+  const newUser = (username: string, role = "editor") => ({ username, displayName: "Nueva", role, active: true, locale: "es", uid: null });
 
   it("solo el Administrador da accesos", async () => {
-    await assertSucceeds(setDoc(doc(as(env, "admin").firestore(), "users", "nueva@trco.test"), newUser("nueva@trco.test")));
-    await assertFails(setDoc(doc(as(env, "editor").firestore(), "users", "otra@trco.test"), newUser("otra@trco.test")));
-    await assertFails(setDoc(doc(as(env, "stranger").firestore(), "users", emailOf("stranger")), newUser(emailOf("stranger"), "admin")));
+    await assertSucceeds(setDoc(doc(as(env, "admin").firestore(), "users", "nueva"), newUser("nueva")));
+    await assertFails(setDoc(doc(as(env, "editor").firestore(), "users", "otra"), newUser("otra")));
+    await assertFails(setDoc(doc(as(env, "stranger").firestore(), "users", "stranger"), { ...newUser("stranger", "admin"), uid: "stranger-uid" }));
   });
 
-  it("rechaza roles inválidos, correos que no coinciden y campos extra", async () => {
+  it("rechaza roles inválidos, nombres que no coinciden, nombres inválidos y campos extra", async () => {
     const db = as(env, "admin").firestore();
-    await assertFails(setDoc(doc(db, "users", "a@trco.test"), newUser("a@trco.test", "owner")));
-    await assertFails(setDoc(doc(db, "users", "b@trco.test"), newUser("c@trco.test")));
-    await assertFails(setDoc(doc(db, "users", "d@trco.test"), { ...newUser("d@trco.test"), superpoder: true }));
+    await assertFails(setDoc(doc(db, "users", "a1"), newUser("a1", "owner")));
+    await assertFails(setDoc(doc(db, "users", "b1"), newUser("c1")));
+    await assertFails(setDoc(doc(db, "users", "Con-Guion"), newUser("Con-Guion")));
+    await assertFails(setDoc(doc(db, "users", "d1"), { ...newUser("d1"), superpoder: true }));
+    await assertFails(setDoc(doc(db, "users", "e1"), { ...newUser("e1"), uid: "alguien" }));
   });
 
   it("nadie se cambia su propio rol (ni el Administrador) ni se desactiva", async () => {
-    await assertFails(updateDoc(doc(as(env, "viewer").firestore(), "users", emailOf("viewer")), { role: "admin" }));
-    await assertFails(updateDoc(doc(as(env, "admin").firestore(), "users", emailOf("admin")), { role: "viewer" }));
-    await assertFails(updateDoc(doc(as(env, "admin").firestore(), "users", emailOf("admin")), { active: false }));
+    await assertFails(updateDoc(doc(as(env, "viewer").firestore(), "users", "viewer"), { role: "admin" }));
+    await assertFails(updateDoc(doc(as(env, "admin").firestore(), "users", "admin"), { role: "viewer" }));
+    await assertFails(updateDoc(doc(as(env, "admin").firestore(), "users", "admin"), { active: false }));
   });
 
-  it("el Administrador cambia el rol y desactiva a otros", async () => {
+  it("el Administrador cambia el rol, desactiva y anula cuentas de otros", async () => {
     const db = as(env, "admin").firestore();
-    await assertSucceeds(updateDoc(doc(db, "users", emailOf("viewer")), { role: "editor" }));
-    await assertSucceeds(updateDoc(doc(db, "users", emailOf("editor")), { active: false }));
-    await assertFails(updateDoc(doc(db, "users", emailOf("editor")), { email: "x@trco.test" }));
+    await assertSucceeds(updateDoc(doc(db, "users", "viewer"), { role: "editor" }));
+    await assertSucceeds(updateDoc(doc(db, "users", "editor"), { active: false }));
+    await assertSucceeds(updateDoc(doc(db, "users", "viewer"), { uid: null }));
+    await assertFails(updateDoc(doc(db, "users", "editor"), { uid: "otra-cuenta" }));
+    await assertFails(updateDoc(doc(db, "users", "editor"), { username: "x" }));
   });
 
   it("al desactivar a alguien pierde el acceso de inmediato", async () => {
-    await updateDoc(doc(as(env, "admin").firestore(), "users", emailOf("editor")), { active: false });
+    await updateDoc(doc(as(env, "admin").firestore(), "users", "editor"), { active: false });
     await assertFails(getDoc(doc(as(env, "editor").firestore(), "garments/g1")));
   });
 
   it("nadie borra accesos", async () => {
-    await assertFails(deleteDoc(doc(as(env, "admin").firestore(), "users", emailOf("viewer"))));
+    await assertFails(deleteDoc(doc(as(env, "admin").firestore(), "users", "viewer")));
+  });
+});
+
+describe("códigos de invitación", () => {
+  const CODE = "ABCDEFGHJK";
+  const maria = () => asAccount(env, "maria-uid", authEmail("maria", "m4r14xyz")).firestore();
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/maria"), { username: "maria", displayName: "María", role: "editor", active: true, locale: "es", uid: null });
+      await setDoc(doc(db, "invites", CODE), { username: "maria" });
+    });
+  });
+
+  function claim(db: ReturnType<typeof maria>, code = CODE, username = "maria", uid = "maria-uid", email = authEmail("maria", "m4r14xyz")) {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "users", username), { uid, claimCode: code, claimedAt: serverTimestamp() });
+    batch.delete(doc(db, "invites", code));
+    batch.set(doc(db, "logins", username), { email });
+    return batch.commit();
+  }
+
+  it("solo el Administrador crea y ve códigos", async () => {
+    await assertSucceeds(setDoc(doc(as(env, "admin").firestore(), "invites", "ZZZZZ22222"), { username: "maria" }));
+    await assertFails(setDoc(doc(as(env, "editor").firestore(), "invites", "YYYYY22222"), { username: "editor" }));
+    await assertFails(getDoc(doc(maria(), "invites", CODE)));
+    await assertSucceeds(getDoc(doc(as(env, "admin").firestore(), "invites", CODE)));
+    await assertFails(setDoc(doc(as(env, "admin").firestore(), "invites", "XXXXX22222"), { username: "no-existe" }));
+  });
+
+  it("la persona usa su código una vez y queda con acceso", async () => {
+    await assertFails(getDoc(doc(maria(), "garments/g1")));
+    await assertSucceeds(claim(maria()));
+    await assertSucceeds(getDoc(doc(maria(), "garments/g1")));
+    // El código ya no existe: no se puede usar otra vez.
+    const otra = asAccount(env, "otra-uid", authEmail("maria", "otra1234")).firestore();
+    await assertFails(claim(otra, CODE, "maria", "otra-uid", authEmail("maria", "otra1234")));
+  });
+
+  it("sin el código correcto no se puede tomar un usuario", async () => {
+    await assertFails(claim(maria(), "QQQQQ22222"));
+    // Sin borrar el código en la misma operación tampoco.
+    const db = maria();
+    await assertFails(updateDoc(doc(db, "users/maria"), { uid: "maria-uid", claimCode: CODE, claimedAt: serverTimestamp() }));
+  });
+
+  it("el código de una persona no sirve para otro usuario", async () => {
+    const pedro = asAccount(env, "pedro-uid", authEmail("viewer", "p3dr0abc")).firestore();
+    await assertFails(claim(pedro, CODE, "viewer", "pedro-uid", authEmail("viewer", "p3dr0abc")));
+    await assertFails(claim(maria(), CODE, "maria", "otro-uid"));
+  });
+
+  it("un usuario desactivado no puede usar su código", async () => {
+    await updateDoc(doc(as(env, "admin").firestore(), "users/maria"), { active: false });
+    await assertFails(claim(maria()));
+  });
+
+  it("logins: cualquiera lee un usuario puntual, nadie lista ni escribe a nombre de otro", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "logins/viewer"), { email: authEmail("viewer") }));
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), "logins/viewer")));
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), "logins")));
+    await assertFails(setDoc(doc(maria(), "logins/viewer"), { email: authEmail("maria", "m4r14xyz") }));
+    await assertFails(setDoc(doc(maria(), "logins/maria"), { email: authEmail("maria", "m4r14xyz") })); // aún sin código
+  });
+});
+
+describe("configuración inicial (primer Administrador)", () => {
+  const william = () => asAccount(env, "w-uid", authEmail("william", "w1ll1am0")).firestore();
+
+  function setup(db: ReturnType<typeof william>, username = "william", uid = "w-uid", role = "admin") {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "users", username), { username, displayName: "William", role, active: true, locale: "es", uid });
+    batch.set(doc(db, "config/setup"), { adminUsername: username, at: serverTimestamp() });
+    batch.set(doc(db, "logins", username), { email: authEmail("william", "w1ll1am0") });
+    return batch.commit();
+  }
+
+  it("la primera persona queda como Administrador, una sola vez", async () => {
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "config/setup")));
+    await assertFails(setup(william(), "william", "otro-uid"));
+    await assertFails(setup(william(), "william", "w-uid", "editor"));
+    await assertSucceeds(setup(william()));
+    await assertSucceeds(getDoc(doc(william(), "garments/g1")));
+    const intruso = asAccount(env, "x-uid", authEmail("intruso", "x1x1x1x1")).firestore();
+    await assertFails(setup(intruso, "intruso", "x-uid"));
+  });
+
+  it("si la app ya tiene Administrador, nadie más puede configurarla", async () => {
+    await assertFails(setup(william()));
   });
 });
 
 describe("registro de actividades", () => {
   const entry = (who: "editor" | "viewer") => ({
-    actorUid: `${who}-uid`, actorEmail: emailOf(who), action: "login", entityType: "user",
+    actorUid: `${who}-uid`, actorUsername: who, action: "login", entityType: "user",
     entityId: `${who}-uid`, summary: "Inicio de sesión", at: serverTimestamp(),
   });
 

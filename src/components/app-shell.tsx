@@ -2,21 +2,18 @@
 
 /**
  * Marco de las páginas privadas: decide qué mostrar según la sesión
- * (cargando, sin sesión, correo sin verificar, sin acceso o listo).
+ * (cargando, sin sesión, sin acceso o listo).
  */
-import { reload, sendEmailVerification } from "firebase/auth";
-import { LoaderCircle, MailCheck, ShieldX } from "lucide-react";
+import { LoaderCircle, ShieldX } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SignOutButton } from "@/components/sign-out-button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { can } from "@/lib/auth/permissions";
@@ -44,12 +41,10 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
 
   if (auth.status === "loading" || auth.status === "signedOut" || auth.status === "unconfigured") return <Spinner />;
 
-  if (auth.status === "unverified") return <VerifyEmail lang={lang} t={t} email={auth.user.email ?? ""} />;
-
   if (auth.status === "noAccess") {
     return (
       <CenteredCard icon={<ShieldX className="text-destructive size-8" aria-hidden />} title={t.access.noAccountTitle}>
-        <p className="text-muted-foreground text-sm">{t.access.noAccountBody.replace("{email}", auth.user.email ?? "")}</p>
+        <p className="text-muted-foreground text-sm">{t.access.noAccountBody}</p>
         <SignOutButton lang={lang} label={t.access.signOut} showLabel />
       </CenteredCard>
     );
@@ -72,7 +67,7 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
             )}
           </nav>
           <div className="flex items-center gap-2">
-            <span className="hidden text-sm md:inline" title={`${t.nav.signedInAs} ${profile.email}`}>
+            <span className="hidden text-sm md:inline" title={`${t.nav.signedInAs} ${profile.username}`}>
               {profile.displayName}
             </span>
             <Badge variant="secondary" data-testid="role-badge">
@@ -103,45 +98,3 @@ function CenteredCard({ icon, title, children }: { icon: ReactNode; title: strin
   );
 }
 
-function VerifyEmail({ lang, t, email }: { lang: Locale; t: Texts; email: string }) {
-  const auth = useAuth();
-  const [sent, setSent] = useState(false);
-  const [pending, setPending] = useState(false);
-
-  async function send() {
-    if (auth.status !== "unverified") return;
-    setPending(true);
-    try {
-      await sendEmailVerification(auth.user);
-      setSent(true);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function done() {
-    if (auth.status !== "unverified") return;
-    await reload(auth.user);
-    // Fuerza un token nuevo con email_verified = true para las Security Rules.
-    await auth.user.getIdToken(true);
-    window.location.reload();
-  }
-
-  return (
-    <CenteredCard icon={<MailCheck className="size-8" aria-hidden />} title={t.access.verifyTitle}>
-      <CardDescription>{t.access.verifyBody.replace("{email}", email)}</CardDescription>
-      {sent && (
-        <Alert role="status">
-          <AlertDescription>{t.access.verifySent}</AlertDescription>
-        </Alert>
-      )}
-      <Button onClick={send} disabled={pending}>
-        {t.access.verifySend}
-      </Button>
-      <Button variant="outline" onClick={done}>
-        {t.access.verifyDone}
-      </Button>
-      <SignOutButton lang={lang} label={t.access.signOut} showLabel />
-    </CenteredCard>
-  );
-}

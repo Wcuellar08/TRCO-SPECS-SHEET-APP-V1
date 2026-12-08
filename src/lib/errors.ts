@@ -39,8 +39,8 @@ export const ERROR_MESSAGES = {
     en: "Firebase is not configured for this environment.",
   },
   INVALID_CREDENTIALS: {
-    es: "Correo o contraseña incorrectos.",
-    en: "Incorrect email or password.",
+    es: "Usuario o contraseña incorrectos.",
+    en: "Incorrect username or password.",
   },
   USER_DISABLED: {
     es: "Tu cuenta está desactivada. Contacta a un administrador.",
@@ -50,9 +50,29 @@ export const ERROR_MESSAGES = {
     es: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     en: "Too many attempts. Wait a few minutes and try again.",
   },
-  EMAIL_IN_USE: {
-    es: "Ese correo ya tiene acceso.",
-    en: "That email already has access.",
+  USERNAME_TAKEN: {
+    es: "Ese nombre de usuario ya existe.",
+    en: "That username already exists.",
+  },
+  INVALID_USERNAME: {
+    es: "Usuario inválido: usa de 2 a 30 letras minúsculas, números, punto o guion bajo (sin espacios ni acentos).",
+    en: "Invalid username: use 2 to 30 lowercase letters, numbers, dots or underscores (no spaces or accents).",
+  },
+  INVALID_INVITE: {
+    es: "El usuario o el código de invitación no son correctos, o el código ya se usó. Pide uno nuevo a tu administrador.",
+    en: "The username or invitation code is incorrect, or the code was already used. Ask your administrator for a new one.",
+  },
+  WEAK_PASSWORD: {
+    es: "La contraseña debe tener al menos 8 caracteres.",
+    en: "The password must be at least 8 characters long.",
+  },
+  PASSWORD_MISMATCH: {
+    es: "Las contraseñas no coinciden.",
+    en: "The passwords do not match.",
+  },
+  ALREADY_SET_UP: {
+    es: "La app ya tiene un administrador. Pídele un código de invitación.",
+    en: "The app already has an administrator. Ask them for an invitation code.",
   },
   LAST_ADMIN: {
     es: "Debe quedar al menos un administrador activo.",

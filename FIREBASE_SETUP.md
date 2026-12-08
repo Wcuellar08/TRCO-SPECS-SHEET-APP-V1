@@ -19,8 +19,8 @@
 ## 2. Authentication
 
 1. **Compilación / Build → Authentication → Comenzar**.
-2. **Método de acceso:** activa **Correo electrónico/contraseña**.
-3. **Configuración → Acciones del usuario:** **desmarca "Habilitar creación (registro)"**. Así nadie puede crearse una cuenta solo.
+2. **Método de acceso:** activa **Correo electrónico/contraseña** (Email/Password). Deja **desactivado** "Vínculo de correo electrónico".
+3. **Configuración → Acciones del usuario:** deja **activado** "Habilitar creación (registro)". La app lo necesita para que cada persona cree su contraseña con su código. Aunque alguien cree una cuenta por su cuenta, **no tendrá acceso a nada** sin un código de invitación (lo impiden las Security Rules).
 4. **Configuración → Dominios autorizados → Agregar dominio:** `wcuellar08.github.io`. Sin esto, el inicio de sesión no funciona desde el link.
 
 ## 3. Cloud Firestore
@@ -30,26 +30,28 @@
    **Estas reglas son la seguridad de la app.** Cada vez que cambien en GitHub hay que volver a publicarlas (se avisará en el CHANGELOG).
 3. Pestaña **Índices:** se crean solos cuando la app los pida (Firebase muestra un enlace en el error). La lista está en `firestore.indexes.json`.
 
-## 4. Primer Administrador (una sola vez)
+## 4. Primer Administrador (una sola vez, desde la app)
 
-1. **Authentication → Usuarios → Agregar usuario:** tu correo real y una contraseña segura.
-2. **Firestore → Iniciar colección:** ID `users`.
-   - ID del documento: **tu correo en minúsculas** (p. ej. `william@ejemplo.com`).
-   - Campos: `email` (string, el mismo correo), `displayName` (string, tu nombre), `role` (string, `admin`), `active` (boolean, `true`), `locale` (string, `es`).
-3. Abre el link de la app, entra con tu correo y contraseña, y **verifica tu correo** con el enlace que te llega.
+1. Abre el link de la app. Mientras no haya Administrador, la pantalla de inicio de sesión muestra **"Hacer la configuración inicial"**.
+2. Escribe tu nombre, un **usuario** (p. ej. `william`) y tu contraseña.
+3. Listo: quedas como Administrador. Después de esto nadie más puede usar la configuración inicial.
 
-## 5. Dar acceso a otra persona
+> Hazlo justo después de publicar las reglas: mientras no exista el Administrador, la primera persona que entre a esa pantalla lo sería.
 
-1. En la app: **Usuarios → Dar acceso**: nombre, correo y rol.
-2. En Firebase: **Authentication → Agregar usuario** con ese mismo correo y una contraseña temporal.
-3. La persona entra, verifica su correo y puede cambiar su contraseña con "¿Olvidaste tu contraseña?".
+## 5. Dar acceso a otra persona (sin correos)
+
+1. En la app: **Usuarios → Dar acceso**: nombre, usuario y rol.
+2. La app muestra un **código de invitación** (p. ej. `SNBN3-KT8VC`). Envíaselo a la persona junto con su usuario.
+3. La persona abre la app → **"¿Primera vez u olvidaste tu contraseña?"** → escribe usuario, código y su contraseña. El código sirve **una sola vez**.
+4. **Contraseña olvidada:** en **Usuarios** pulsa **Código nuevo**. La contraseña anterior deja de servir y la persona crea otra con el código nuevo.
 
 ## 6. Cómo funciona la seguridad sin servidor
 
-- El rol de cada persona está en `users/{correo}`. Las **Security Rules** lo leen en **cada** lectura o escritura; ocultar botones en la app es solo comodidad.
-- Solo cuentan los correos **verificados**; así nadie puede hacerse pasar por un correo que no es suyo.
-- Solo el Administrador puede dar accesos o cambiar roles, y **nadie puede cambiar su propio rol ni desactivarse** (siempre queda al menos un Administrador).
-- Desactivar a alguien le quita el acceso a los datos **de inmediato**.
+- Firebase Authentication necesita un correo, así que la app usa uno interno e invisible (`usuario-xxxxxxxx@trco-spec-manager.firebaseapp.com`). **Nunca se envían correos.**
+- `users/{usuario}` guarda el rol, el estado y el `uid` de la cuenta unida. Las **Security Rules** lo leen en **cada** lectura o escritura; ocultar botones en la app es solo comodidad.
+- Una cuenta solo vale si su `uid` es el que quedó unido al usuario al usar el código. Otra cuenta con el mismo nombre no sirve.
+- Solo el Administrador puede dar accesos, generar códigos o cambiar roles, y **nadie puede cambiar su propio rol ni desactivarse** (siempre queda al menos un Administrador).
+- Desactivar a alguien o darle un código nuevo le quita el acceso **de inmediato**.
 - Las reglas se prueban automáticamente con los emuladores: `npm run test:rules`.
 
 ## 7. Firebase Emulator Suite (pruebas en la computadora)

@@ -20,14 +20,17 @@
 3. **Una ficha por color garantizada.** El ID del documento de la ficha (`specSheets/{id}`) es el mismo ID de la variante. Es imposible crear dos fichas para el mismo color.
 4. **Las fichas copian, no enlazan.** Al crear una ficha desde una plantilla, los puntos de medida se **copian**. Al usar un diseño, se copian su código, nombre y archivo. Cambiar la plantilla o el diseño después **no** altera fichas existentes.
 5. **Versiones inmutables.** Al aprobar, se guarda una copia completa en `versions/vNNNN`. Las reglas de seguridad impiden modificarla o borrarla.
-6. **Sin servidor (GitHub Pages).** El navegador lee y escribe directamente en Firestore; las **Security Rules** validan rol, correo verificado y datos en cada operación.
-7. **Roles en Firestore.** El rol (`admin`, `editor`, `viewer`) y el estado `active` se guardan en `users/{correo en minúsculas}`. Las reglas lo leen en cada operación.
+6. **Sin servidor (GitHub Pages).** El navegador lee y escribe directamente en Firestore; las **Security Rules** validan rol, cuenta unida y datos en cada operación.
+7. **Roles en Firestore.** El rol (`admin`, `editor`, `viewer`) y el estado `active` se guardan en `users/{usuario}`, junto con el `uid` de la cuenta de Firebase unida. Las reglas lo leen en cada operación.
 8. **Documentos pequeños.** Todos los arreglos tienen límite; lo que puede crecer (medidas, estampados, notas, controles, versiones) va en subcolecciones.
 
 ## 3. Mapa de colecciones
 
 ```
-users/{correo}                              ← ID = correo en minúsculas
+users/{usuario}                             ← ID = nombre de usuario (sin correos)
+invites/{código}                            ← códigos de invitación de un solo uso
+logins/{usuario}                            ← correo interno para iniciar sesión
+config/setup                                ← existe cuando ya hay primer Administrador
 garments/{garmentId}
 garmentVariants/{variantId}                 ← un documento por color
 artworks/{artworkId}
@@ -48,10 +51,12 @@ activityLogs/{logId}
 
 Todos los documentos editables llevan además `createdAt`, `createdBy`, `updatedAt`, `updatedBy` (los pone el servidor).
 
-### `users/{correo}`
+### `users/{usuario}`
 | Campo | Tipo | Notas |
 |---|---|---|
-| email | texto | |
+| username | texto | 2–30: minúsculas, números, `.` o `_` |
+| uid | texto o null | Cuenta de Firebase unida; null = esperando código |
+| claimCode, claimedAt | texto, fecha | Último código usado y cuándo |
 | displayName | texto | |
 | role | `admin` \| `editor` \| `viewer` | Lo leen las Security Rules |
 | active | booleano | Desactivado = no puede entrar |
@@ -132,7 +137,7 @@ Todos los documentos editables llevan además `createdAt`, `createdBy`, `updated
 ### `activityLogs/{logId}`
 | Campo | Tipo |
 |---|---|
-| actorUid, actorEmail | texto |
+| actorUid, actorUsername | texto |
 | action | create, update, delete, upload, submit_review, approve, archive, role_change, login |
 | entityType, entityId | qué se modificó |
 | summary | texto |
@@ -165,6 +170,6 @@ En Firestore se guarda la **ruta** del archivo, nunca un enlace público.
 
 ## 7. Reglas de seguridad
 
-- `firestore.rules`: requiere correo verificado y un acceso activo en `users/{correo}`. Lectura para los tres roles; crear/editar para Administrador y Editor; eliminar solo Administrador; `users` solo lo gestiona el Administrador (sin modificarse a sí mismo); versiones aprobadas inmutables; `activityLogs` solo a nombre propio, sin edición, lectura solo Administrador.
+- `firestore.rules`: requiere un acceso activo en `users/{usuario}` unido al `uid` de la cuenta; `invites` solo los ve el Administrador y se usan una vez; `logins` se lee de a uno (no se puede listar). Lectura para los tres roles; crear/editar para Administrador y Editor; eliminar solo Administrador; `users` solo lo gestiona el Administrador (sin modificarse a sí mismo); versiones aprobadas inmutables; `activityLogs` solo a nombre propio, sin edición, lectura solo Administrador.
 - `storage.rules`: mismo modelo de roles (leído de Firestore); fotos PNG/JPG y diseños solo PNG; originales no se reemplazan ni borran. Storage requiere plan Blaze en proyectos nuevos.
 - **Probadas:** 25 pruebas en `tests/rules/` (`npm run test:rules`).

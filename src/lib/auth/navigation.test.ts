@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { safeNextPath, userDocId } from "./navigation";
+import { safeNextPath } from "./navigation";
 
 describe("safeNextPath (evita redirecciones a otros sitios)", () => {
   it("acepta rutas internas", () => {
@@ -11,11 +11,5 @@ describe("safeNextPath (evita redirecciones a otros sitios)", () => {
     expect(safeNextPath("//evil.com", "/es/")).toBe("/es/");
     expect(safeNextPath("/\\evil.com", "/es/")).toBe("/es/");
     expect(safeNextPath(null, "/es/")).toBe("/es/");
-  });
-});
-
-describe("userDocId", () => {
-  it("usa el correo en minúsculas y sin espacios", () => {
-    expect(userDocId("  Admin@TRCO.test ")).toBe("admin@trco.test");
   });
 });

@@ -4,6 +4,21 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Acceso con usuario y contraseña, sin correos (2026-12-08)
+
+> ⚠️ **Reglas de Firestore nuevas:** pegar `firestore.rules` en la consola de Firebase.
+
+#### Cambiado (decisión de TRCO)
+- Se entra con **usuario y contraseña**. Firebase Authentication usa un correo interno invisible; la app nunca envía correos.
+- Los accesos se guardan en `users/{usuario}` con el `uid` de la cuenta unida.
+- Ya no hay verificación de correo ni "¿Olvidaste tu contraseña?" por correo.
+
+#### Añadido
+- **Códigos de invitación** de un solo uso: el Administrador crea el usuario, la persona crea su propia contraseña (`/activate/`).
+- **Código nuevo** para contraseñas olvidadas (anula la contraseña anterior al instante).
+- **Configuración inicial** (`/setup/`): crea al primer Administrador desde la app, una sola vez.
+- Colecciones `invites`, `logins` y `config/setup` con sus Security Rules; 34 pruebas de reglas y 27 pruebas de punta a punta en navegador.
+
 ### Publicación en GitHub Pages (2026-12-08)
 
 > ⚠️ **Reglas de Firestore nuevas:** al crear el proyecto real, pegar `firestore.rules` en la consola de Firebase.

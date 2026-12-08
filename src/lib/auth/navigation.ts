@@ -7,11 +7,3 @@ export function safeNextPath(next: string | null | undefined, fallback: string):
   return next;
 }
 
-/**
- * ID del documento `users/{id}`: el correo en minúsculas.
- * Decisión (GitHub Pages, sin servidor): el Administrador registra el correo y el rol
- * en la app; las Security Rules buscan el rol con el correo verificado del usuario.
- */
-export function userDocId(email: string): string {
-  return email.trim().toLowerCase();
-}

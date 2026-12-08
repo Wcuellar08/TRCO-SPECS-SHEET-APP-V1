@@ -1,6 +1,6 @@
 /**
  * Registro de actividades desde el navegador.
- * Las Security Rules solo permiten crear registros con el correo del propio usuario
+ * Las Security Rules solo permiten crear registros a nombre del propio usuario
  * y la hora del servidor; nadie puede editarlos ni borrarlos, y solo el Administrador los lee.
  */
 import { addDoc, collection, serverTimestamp, type Firestore } from "firebase/firestore";

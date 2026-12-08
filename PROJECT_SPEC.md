@@ -47,15 +47,16 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 ## 3. Requisitos funcionales
 
 ### RF-01 Autenticación (Fase 4 ✅ en local)
-- Inicio de sesión con correo y contraseña mediante Firebase Authentication.
-- Recuperación de contraseña por correo.
-- Registro público desactivado: los usuarios los crea un Administrador.
+- Inicio de sesión con **usuario y contraseña**, sin correos (decisión de TRCO, 2026-12-08). Firebase Authentication usa un correo interno invisible.
+- Cada persona crea su propia contraseña con un **código de invitación** de un solo uso que le da el Administrador.
+- Contraseña olvidada: el Administrador genera un código nuevo.
+- No hay registro público: sin código no se obtiene acceso.
 - Cierre de sesión y expiración de sesión.
 - Un usuario desactivado no puede entrar aunque conozca su contraseña.
-- La primera vez, cada usuario debe verificar su correo.
+- El primer Administrador se crea con la pantalla de configuración inicial (una sola vez).
 
 ### RF-02 Gestión de usuarios (Fase 4 ✅ en local)
-- El Administrador da acceso (correo, nombre y rol), cambia roles y desactiva. La cuenta de inicio de sesión se crea en la consola de Firebase (sin servidor no se pueden crear cuentas desde la app).
+- El Administrador da acceso (nombre, usuario y rol) y recibe el código de invitación; cambia roles, desactiva y genera códigos nuevos. Todo desde la app.
 - No se puede quitar el rol al último Administrador.
 - Un Administrador no puede cambiar su propio rol ni desactivarse.
 - Cambiar el rol o desactivar a un usuario aplica de inmediato.

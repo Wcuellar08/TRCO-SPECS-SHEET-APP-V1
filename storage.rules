@@ -4,7 +4,7 @@ rules_version = '2';
 // TRCO Spec Manager — Reglas de Firebase Storage
 // (Storage requiere el plan Blaze en proyectos nuevos; se usará cuando TRCO lo decida.)
 //
-//  - Archivos privados: se requiere un rol activo (leído de Firestore users/{correo}).
+//  - Archivos privados: se requiere un rol activo (leído de Firestore users/{usuario}).
 //  - Administrador y Editor suben fotos de prendas (PNG/JPG) y diseños (solo PNG).
 //  - Los archivos originales no se reemplazan ni se borran desde el navegador.
 //  - Miniaturas y PDF: rutas reservadas (se definen en fases posteriores).
@@ -13,15 +13,22 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    function profile() {
-      return firestore.get(/databases/(default)/documents/users/$(request.auth.token.email.lower())).data;
+    // Mismo modelo que firestore.rules: usuario = parte del correo interno antes del guion,
+    // y la cuenta debe ser la unida a ese usuario (uid).
+    function myUsername() {
+      return request.auth.token.email.split('@')[0].split('-')[0];
+    }
+    function profilePath() {
+      return /databases/(default)/documents/users/$(myUsername());
     }
     function hasRole(roles) {
       return request.auth != null
-        && request.auth.token.email_verified == true
-        && firestore.exists(/databases/(default)/documents/users/$(request.auth.token.email.lower()))
-        && profile().active == true
-        && profile().role in roles;
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[a-z0-9][a-z0-9._]{1,29}-[a-z0-9]{8}@trco-spec-manager[.]firebaseapp[.]com$')
+        && firestore.exists(profilePath())
+        && firestore.get(profilePath()).data.active == true
+        && firestore.get(profilePath()).data.uid == request.auth.uid
+        && firestore.get(profilePath()).data.role in roles;
     }
     function canRead() {
       return hasRole(['admin', 'editor', 'viewer']);

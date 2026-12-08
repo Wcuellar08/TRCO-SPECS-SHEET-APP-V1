@@ -6,11 +6,10 @@
  * Security Rules: un Editor o Visualizador no puede leer ni escribir `users`
  * aunque modifique la app en su navegador.
  */
-import { collection, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc } from "firebase/firestore";
-import { LoaderCircle } from "lucide-react";
+import { collection, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from "firebase/firestore";
+import { KeyRound, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { z } from "zod";
 
 import { useAuth } from "@/components/auth-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -23,26 +22,22 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Locale } from "@/i18n/config";
 import { logActivity } from "@/lib/activity";
-import { userDocId } from "@/lib/auth/navigation";
+import { createUserWithInvite, regenerateInvite } from "@/lib/auth/account";
 import { can } from "@/lib/auth/permissions";
 import { COLLECTIONS } from "@/lib/domain/paths";
+import { formatInviteCode } from "@/lib/auth/username";
 import { ROLES, type Role } from "@/lib/domain/schemas";
 import { AppError, ERROR_MESSAGES, type ErrorCode } from "@/lib/errors";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
-type UserItem = { id: string; email: string; displayName: string; role: Role; active: boolean };
+type UserItem = { id: string; displayName: string; role: Role; active: boolean; pending: boolean };
 
 type Texts = Record<
-  | "name" | "email" | "role" | "status" | "actions" | "active" | "inactive" | "you" | "deactivate" | "activate"
-  | "saveRole" | "createTitle" | "create" | "creating" | "created" | "updated" | "empty" | "steps",
+  | "name" | "username" | "usernameHint" | "role" | "status" | "actions" | "active" | "inactive" | "pending" | "you"
+  | "deactivate" | "activate" | "saveRole" | "createTitle" | "create" | "creating" | "created" | "updated" | "empty"
+  | "newCode" | "newCodeConfirm" | "codeTitle" | "codeBody",
   string
 >;
-
-const createSchema = z.object({
-  email: z.email().max(200),
-  displayName: z.string().trim().min(1).max(100),
-  role: z.enum(ROLES),
-});
 
 function toErrorCode(error: unknown): ErrorCode {
   if (error instanceof AppError) return error.code;
@@ -57,7 +52,8 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
   const router = useRouter();
   const [users, setUsers] = useState<UserItem[] | null>(null);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; steps?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [invite, setInvite] = useState<{ username: string; code: string } | null>(null);
 
   const profile = auth.status === "ready" ? auth.profile : null;
   const allowed = can(profile?.role, "users.manage");
@@ -70,15 +66,15 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
     if (!allowed) return;
     const { db } = getFirebaseClient();
     return onSnapshot(
-      query(collection(db, COLLECTIONS.users), orderBy("email")),
+      query(collection(db, COLLECTIONS.users), orderBy("username")),
       (snap) =>
         setUsers(
           snap.docs.map((d) => ({
             id: d.id,
-            email: d.data().email,
             displayName: d.data().displayName,
             role: d.data().role,
             active: d.data().active === true,
+            pending: !d.data().uid,
           })),
         ),
       (error) => setMessage({ kind: "error", text: ERROR_MESSAGES[toErrorCode(error)][lang] }),
@@ -88,15 +84,15 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
   if (!profile || !allowed) {
     return <LoaderCircle className="text-muted-foreground mx-auto size-6 animate-spin" aria-hidden />;
   }
-  const actor = profile;
-  const actorUid = auth.status === "ready" ? auth.user.uid : "";
+  const actor = { uid: auth.status === "ready" ? auth.user.uid : "", username: profile.username };
 
-  async function run(action: () => Promise<void>, okText: string, steps = false) {
+  async function run(action: () => Promise<void>, okText: string) {
     setMessage(null);
+    setInvite(null);
     setPending(true);
     try {
       await action();
-      setMessage({ kind: "ok", text: okText, steps });
+      setMessage({ kind: "ok", text: okText });
       return true;
     } catch (error) {
       setMessage({ kind: "error", text: ERROR_MESSAGES[toErrorCode(error)][lang] });
@@ -110,53 +106,43 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const parsed = createSchema.safeParse({
-      email: String(data.get("email") ?? "").trim(),
+    const input = {
+      username: String(data.get("username") ?? ""),
       displayName: String(data.get("displayName") ?? ""),
-      role: String(data.get("role")),
-    });
-    if (!parsed.success) {
-      setMessage({ kind: "error", text: ERROR_MESSAGES.VALIDATION[lang] });
-      return;
-    }
-    const id = userDocId(parsed.data.email);
+      role: String(data.get("role")) as Role,
+      locale: lang,
+    };
+    let created: { username: string; code: string } | null = null;
     const ok = await run(async () => {
-      const { db } = getFirebaseClient();
-      // Transacción: falla si el correo ya tiene acceso (no sobrescribe).
-      await runTransaction(db, async (tx) => {
-        const ref = doc(db, COLLECTIONS.users, id);
-        if ((await tx.get(ref)).exists()) throw new AppError("EMAIL_IN_USE");
-        tx.set(ref, {
-          email: id,
-          displayName: parsed.data.displayName,
-          role: parsed.data.role,
-          active: true,
-          locale: lang,
-          createdAt: serverTimestamp(),
-          createdBy: actor.email,
-          updatedAt: serverTimestamp(),
-          updatedBy: actor.email,
-        });
-      });
-      await logActivity(db, {
-        actorUid, actorEmail: actor.email, action: "create", entityType: "user", entityId: id,
-        summary: `Acceso creado / Access granted: ${id} (${parsed.data.role})`,
-      });
-    }, t.created, true);
-    if (ok) form.reset();
+      const code = await createUserWithInvite(getFirebaseClient().db, actor, input);
+      created = { username: input.username.trim().toLowerCase(), code };
+    }, t.created);
+    if (ok) {
+      form.reset();
+      setInvite(created);
+    }
+  }
+
+  async function newCode(user: UserItem) {
+    if (!window.confirm(t.newCodeConfirm.replace("{name}", user.displayName))) return;
+    let created: { username: string; code: string } | null = null;
+    const ok = await run(async () => {
+      created = { username: user.id, code: await regenerateInvite(getFirebaseClient().db, actor, user.id) };
+    }, t.updated);
+    if (ok) setInvite(created);
   }
 
   async function update(user: UserItem, changes: { role?: Role; active?: boolean }) {
     await run(async () => {
       const { db } = getFirebaseClient();
-      await updateDoc(doc(db, COLLECTIONS.users, user.id), { ...changes, updatedAt: serverTimestamp(), updatedBy: actor.email });
+      await updateDoc(doc(db, COLLECTIONS.users, user.id), { ...changes, updatedAt: serverTimestamp(), updatedBy: actor.username });
       await logActivity(db, {
-        actorUid, actorEmail: actor.email,
+        actorUid: actor.uid, actorUsername: actor.username,
         action: changes.role ? "role_change" : "update",
         entityType: "user", entityId: user.id,
         summary: changes.role
-          ? `Rol cambiado / Role changed: ${user.email} ${user.role} → ${changes.role}`
-          : `${changes.active ? "Usuario activado / User enabled" : "Usuario desactivado / User disabled"}: ${user.email}`,
+          ? `Rol cambiado / Role changed: ${user.id} ${user.role} → ${changes.role}`
+          : `${changes.active ? "Usuario activado / User enabled" : "Usuario desactivado / User disabled"}: ${user.id}`,
       });
     }, t.updated);
   }
@@ -165,11 +151,24 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
     <div className="grid min-w-0 grid-cols-1 gap-6">
       {message && (
         <Alert variant={message.kind === "error" ? "destructive" : "default"} role={message.kind === "error" ? "alert" : "status"}>
-          <AlertDescription>
-            {message.text}
-            {message.steps && <span className="mt-1 block">{t.steps}</span>}
-          </AlertDescription>
+          <AlertDescription>{message.text}</AlertDescription>
         </Alert>
+      )}
+      {invite && (
+        <Card className="border-primary" data-testid="invite-card">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <KeyRound className="size-5" aria-hidden /> {t.codeTitle}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 text-sm">
+            <p>
+              {t.username}: <strong className="font-mono" data-testid="invite-username">{invite.username}</strong>
+            </p>
+            <p className="font-mono text-2xl tracking-widest" data-testid="invite-code">{formatInviteCode(invite.code)}</p>
+            <p className="text-muted-foreground">{t.codeBody}</p>
+          </CardContent>
+        </Card>
       )}
 
       <Card className="min-w-0">
@@ -181,7 +180,7 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
               <TableHeader>
                 <TableRow>
                   <TableHead>{t.name}</TableHead>
-                  <TableHead>{t.email}</TableHead>
+                  <TableHead>{t.username}</TableHead>
                   <TableHead>{t.role}</TableHead>
                   <TableHead>{t.status}</TableHead>
                   <TableHead>{t.actions}</TableHead>
@@ -197,12 +196,13 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
                   <UserRow
                     key={user.id}
                     user={user}
-                    isSelf={user.id === userDocId(actor.email)}
+                    isSelf={user.id === actor.username}
                     t={t}
                     roleNames={roleNames}
                     disabled={pending}
                     onRole={(role) => update(user, { role })}
                     onActive={(active) => update(user, { active })}
+                    onNewCode={() => newCode(user)}
                   />
                 ))}
               </TableBody>
@@ -222,8 +222,9 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
               <Input id="new-name" name="displayName" required maxLength={100} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="new-email">{t.email}</Label>
-              <Input id="new-email" name="email" type="email" required autoComplete="off" />
+              <Label htmlFor="new-username">{t.username}</Label>
+              <Input id="new-username" name="username" required autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={30} />
+              <p className="text-muted-foreground text-xs">{t.usernameHint}</p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="new-role">{t.role}</Label>
@@ -247,18 +248,18 @@ export function UsersAdmin({ lang, t, roleNames }: { lang: Locale; t: Texts; rol
 }
 
 function UserRow({
-  user, isSelf, t, roleNames, disabled, onRole, onActive,
+  user, isSelf, t, roleNames, disabled, onRole, onActive, onNewCode,
 }: {
   user: UserItem; isSelf: boolean; t: Texts; roleNames: Record<Role, string>; disabled: boolean;
-  onRole: (role: Role) => void; onActive: (active: boolean) => void;
+  onRole: (role: Role) => void; onActive: (active: boolean) => void; onNewCode: () => void;
 }) {
   const [role, setRole] = useState<Role>(user.role);
   return (
-    <TableRow data-testid={`user-row-${user.email}`}>
+    <TableRow data-testid={`user-row-${user.id}`}>
       <TableCell className="font-medium">
         {user.displayName} {isSelf && <Badge variant="outline">{t.you}</Badge>}
       </TableCell>
-      <TableCell>{user.email}</TableCell>
+      <TableCell className="font-mono">{user.id}</TableCell>
       <TableCell>
         <div className="flex min-w-40 items-center gap-2">
           <NativeSelect size="sm" aria-label={t.role} value={role} disabled={isSelf || disabled} onChange={(e) => setRole(e.target.value as Role)}>
@@ -272,13 +273,22 @@ function UserRow({
         </div>
       </TableCell>
       <TableCell>
-        <Badge variant={user.active ? "secondary" : "destructive"}>{user.active ? t.active : t.inactive}</Badge>
+        <Badge variant={!user.active ? "destructive" : user.pending ? "outline" : "secondary"}>
+          {!user.active ? t.inactive : user.pending ? t.pending : t.active}
+        </Badge>
       </TableCell>
       <TableCell>
         {!isSelf && (
-          <Button size="sm" variant="outline" disabled={disabled} onClick={() => onActive(!user.active)}>
-            {user.active ? t.deactivate : t.activate}
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" disabled={disabled} onClick={() => onActive(!user.active)}>
+              {user.active ? t.deactivate : t.activate}
+            </Button>
+            {user.active && (
+              <Button size="sm" variant="outline" disabled={disabled} onClick={onNewCode}>
+                {t.newCode}
+              </Button>
+            )}
+          </div>
         )}
       </TableCell>
     </TableRow>

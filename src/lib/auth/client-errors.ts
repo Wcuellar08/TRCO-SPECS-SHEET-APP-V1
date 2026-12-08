@@ -11,6 +11,9 @@ export function mapFirebaseAuthError(code: string | undefined): ErrorCode {
       return "INVALID_CREDENTIALS";
     case "auth/user-disabled":
       return "USER_DISABLED";
+    case "auth/weak-password":
+    case "auth/password-does-not-meet-requirements":
+      return "WEAK_PASSWORD";
     case "auth/too-many-requests":
       return "TOO_MANY_ATTEMPTS";
     case "auth/network-request-failed":

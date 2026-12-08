@@ -1,8 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { LanguageSwitcher } from "@/components/language-switcher";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuthCard } from "@/components/auth-card";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { resolveFirebaseEnv } from "@/lib/firebase/config";
@@ -16,24 +16,15 @@ export default async function LoginPage({ params }: PageProps<"/[lang]/login">) 
   const { useEmulators } = resolveFirebaseEnv();
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-10">
-      <div className="flex w-full max-w-sm items-center justify-between">
-        <span className="font-semibold tracking-tight">{t.header.brand}</span>
-        <LanguageSwitcher current={lang} label={t.header.language} />
-      </div>
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">{t.login.title}</CardTitle>
-          <CardDescription>{t.login.subtitle}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <Suspense>
-            <LoginForm lang={lang} t={t.login} />
-          </Suspense>
-          <p className="text-muted-foreground text-xs">{t.login.noSignup}</p>
-          {useEmulators && <p className="text-xs text-amber-700">{t.login.localHint}</p>}
-        </CardContent>
-      </Card>
-    </main>
+    <AuthCard lang={lang} brand={t.header.brand} languageLabel={t.header.language} title={t.login.title} subtitle={t.login.subtitle}>
+      <Suspense>
+        <LoginForm lang={lang} t={t.login} />
+      </Suspense>
+      <Link href={`/${lang}/activate/`} className="text-sm underline underline-offset-4" data-testid="activate-link">
+        {t.login.haveCode}
+      </Link>
+      <p className="text-muted-foreground text-xs">{t.login.noSignup}</p>
+      {useEmulators && <p className="text-xs text-amber-700">{t.login.localHint}</p>}
+    </AuthCard>
   );
 }

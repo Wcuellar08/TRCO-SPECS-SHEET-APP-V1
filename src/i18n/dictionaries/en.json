@@ -12,7 +12,7 @@
     "title": "Garment spec sheets, all in one place",
     "subtitle": "Keep size-by-size measurements, artworks and production specs for every garment, with version history and factory-ready PDFs.",
     "statusTitle": "Project status",
-    "statusBody": "Phase 4 of 12: sign-in and permissions. The sections below will be enabled phase by phase.",
+    "statusBody": "Phase 4 of 12: username sign-in and permissions. The sections below will be enabled phase by phase.",
     "comingSoon": "Coming soon",
     "modulesTitle": "Modules",
     "modules": {
@@ -60,16 +60,16 @@
   "login": {
     "title": "Sign in",
     "subtitle": "Access for authorized TRCO users only.",
-    "email": "Email",
+    "username": "Username",
     "password": "Password",
     "submit": "Sign in",
     "submitting": "Signing in…",
-    "forgot": "Forgot your password?",
-    "resetSent": "If the email exists, we sent you a link to reset your password.",
-    "resetNeedsEmail": "Type your email above and click the link again.",
-    "noSignup": "There is no public sign-up. Ask an administrator for access.",
+    "haveCode": "First time or forgot your password? Use your invitation code",
+    "noSignup": "There is no public sign-up. Your administrator gives you a username and a code.",
     "localHint": "Local mode (emulators): use the test users from README.md.",
-    "notConfigured": "Firebase is not configured yet. Sign-in will work once the Firebase project is connected."
+    "notConfigured": "Firebase is not configured yet. Sign-in will work once the Firebase project is connected.",
+    "setupNeeded": "The app has no administrator yet.",
+    "setupLink": "Run the initial setup"
   },
   "noAccess": {
     "title": "Access denied",
@@ -78,9 +78,8 @@
   },
   "users": {
     "title": "Users",
-    "subtitle": "Only administrators can grant access and change roles. Changes apply immediately.",
+    "subtitle": "Only administrators grant access and change roles. Changes apply immediately.",
     "name": "Name",
-    "email": "Email",
     "role": "Role",
     "status": "Status",
     "actions": "Actions",
@@ -93,19 +92,36 @@
     "createTitle": "Grant access to a person",
     "create": "Grant access",
     "creating": "Saving…",
-    "created": "Access saved. Now create their account in Firebase (steps below).",
+    "created": "Access created.",
     "updated": "Changes saved.",
     "empty": "There are no users yet.",
-    "steps": "Next: open Firebase Console → Authentication → Add user, with the same email and a temporary password. The person must verify their email the first time they sign in."
+    "username": "Username",
+    "usernameHint": "Lowercase letters, numbers, dot or underscore. E.g.: maria",
+    "pending": "Waiting to create their password",
+    "newCode": "New code",
+    "newCodeConfirm": "Give {name} a new code? Their current password will stop working until they use the code.",
+    "codeTitle": "Invitation code",
+    "codeBody": "Give this username and code to the person (via WhatsApp or in person). They open the app, tap \"First time…?\" and create their password. The code works only once."
   },
   "access": {
-    "verifyTitle": "Verify your email",
-    "verifyBody": "For security, you must confirm your email {email} before entering. We will send you a link.",
-    "verifySend": "Send verification link",
-    "verifySent": "Link sent. Open it from your email and then click \"I've verified\".",
-    "verifyDone": "I've verified",
     "noAccountTitle": "No access",
-    "noAccountBody": "Your account ({email}) does not have an active role in TRCO Spec Manager. Ask an administrator for access.",
+    "noAccountBody": "Your account has no active role in TRCO Spec Manager. Ask your administrator for a new code.",
     "signOut": "Sign out"
+  },
+  "account": {
+    "activateTitle": "Create your password",
+    "activateSubtitle": "Enter the username and code your administrator gave you, and choose your password.",
+    "setupTitle": "Initial setup",
+    "setupSubtitle": "Create the administrator account. This can only be done once.",
+    "displayName": "Your name",
+    "username": "Username",
+    "usernameHint": "Lowercase letters, numbers, dot or underscore. No spaces or accents. E.g.: william",
+    "code": "Invitation code",
+    "password": "New password",
+    "confirm": "Repeat the password",
+    "passwordHint": "At least {min} characters.",
+    "submit": "Save and sign in",
+    "submitting": "Saving…",
+    "back": "Back to sign in"
   }
 }

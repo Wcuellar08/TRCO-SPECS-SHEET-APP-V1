@@ -67,7 +67,7 @@ export const ROLES = ["admin", "editor", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const userSchema = z.object({
-  email: z.email(),
+  username: z.string().regex(/^[a-z0-9][a-z0-9._]{1,29}$/),
   displayName: z.string().trim().min(1).max(100),
   role: z.enum(ROLES),
   active: z.boolean(),
@@ -253,7 +253,7 @@ export const ENTITY_TYPES = ["user", "garment", "garmentVariant", "artwork", "me
 
 export const activityLogSchema = z.object({
   actorUid: z.string().min(1).max(128),
-  actorEmail: z.email(),
+  actorUsername: z.string().min(2).max(30),
   action: z.enum(ACTIVITY_ACTIONS),
   entityType: z.enum(ENTITY_TYPES),
   entityId: z.string().min(1),

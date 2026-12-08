@@ -12,7 +12,7 @@
     "title": "Fichas técnicas de prendas, en un solo lugar",
     "subtitle": "Guarda medidas por talla, diseños y especificaciones de producción de cada prenda, con historial de versiones y PDF listos para fábrica.",
     "statusTitle": "Estado del proyecto",
-    "statusBody": "Fase 4 de 12: inicio de sesión y permisos. Las secciones de abajo se irán activando fase por fase.",
+    "statusBody": "Fase 4 de 12: inicio de sesión con usuario y permisos. Las secciones de abajo se irán activando fase por fase.",
     "comingSoon": "Próximamente",
     "modulesTitle": "Módulos",
     "modules": {
@@ -60,16 +60,16 @@
   "login": {
     "title": "Iniciar sesión",
     "subtitle": "Acceso solo para usuarios autorizados de TRCO.",
-    "email": "Correo electrónico",
+    "username": "Usuario",
     "password": "Contraseña",
     "submit": "Entrar",
     "submitting": "Entrando…",
-    "forgot": "¿Olvidaste tu contraseña?",
-    "resetSent": "Si el correo existe, te enviamos un enlace para cambiar la contraseña.",
-    "resetNeedsEmail": "Escribe tu correo arriba y vuelve a pulsar el enlace.",
-    "noSignup": "No hay registro público. Pide acceso a un administrador.",
+    "haveCode": "¿Primera vez u olvidaste tu contraseña? Usa tu código de invitación",
+    "noSignup": "No hay registro público. Tu administrador te da un usuario y un código.",
     "localHint": "Modo local (emuladores): usa los usuarios de prueba de README.md.",
-    "notConfigured": "Firebase todavía no está configurado. El inicio de sesión funcionará cuando se conecte el proyecto de Firebase."
+    "notConfigured": "Firebase todavía no está configurado. El inicio de sesión funcionará cuando se conecte el proyecto de Firebase.",
+    "setupNeeded": "La app todavía no tiene administrador.",
+    "setupLink": "Hacer la configuración inicial"
   },
   "noAccess": {
     "title": "Acceso denegado",
@@ -78,9 +78,8 @@
   },
   "users": {
     "title": "Usuarios",
-    "subtitle": "Solo los administradores pueden dar acceso y cambiar roles. Los cambios aplican de inmediato.",
+    "subtitle": "Solo los administradores dan acceso y cambian roles. Los cambios aplican de inmediato.",
     "name": "Nombre",
-    "email": "Correo",
     "role": "Rol",
     "status": "Estado",
     "actions": "Acciones",
@@ -93,19 +92,36 @@
     "createTitle": "Dar acceso a una persona",
     "create": "Dar acceso",
     "creating": "Guardando…",
-    "created": "Acceso guardado. Ahora crea su cuenta en Firebase (pasos abajo).",
+    "created": "Acceso creado.",
     "updated": "Cambios guardados.",
     "empty": "Todavía no hay usuarios.",
-    "steps": "Después: entra a Firebase Console → Authentication → Agregar usuario, con el mismo correo y una contraseña temporal. La persona deberá verificar su correo la primera vez que entre."
+    "username": "Usuario",
+    "usernameHint": "Minúsculas, números, punto o guion bajo. Ej.: maria",
+    "pending": "Esperando que cree su contraseña",
+    "newCode": "Código nuevo",
+    "newCodeConfirm": "¿Dar un código nuevo a {name}? Su contraseña actual dejará de funcionar hasta que use el código.",
+    "codeTitle": "Código de invitación",
+    "codeBody": "Dale este usuario y código a la persona (por WhatsApp o en persona). Debe abrir la app, tocar \"¿Primera vez…?\" y crear su contraseña. El código sirve una sola vez."
   },
   "access": {
-    "verifyTitle": "Verifica tu correo",
-    "verifyBody": "Por seguridad, antes de entrar debes confirmar tu correo {email}. Te enviaremos un enlace.",
-    "verifySend": "Enviar enlace de verificación",
-    "verifySent": "Enlace enviado. Ábrelo desde tu correo y luego pulsa \"Ya verifiqué\".",
-    "verifyDone": "Ya verifiqué",
     "noAccountTitle": "Sin acceso",
-    "noAccountBody": "Tu cuenta ({email}) no tiene un rol activo en TRCO Spec Manager. Pide acceso a un administrador.",
+    "noAccountBody": "Tu cuenta no tiene un rol activo en TRCO Spec Manager. Pide a tu administrador un código nuevo.",
     "signOut": "Cerrar sesión"
+  },
+  "account": {
+    "activateTitle": "Crear tu contraseña",
+    "activateSubtitle": "Escribe el usuario y el código que te dio tu administrador, y elige tu contraseña.",
+    "setupTitle": "Configuración inicial",
+    "setupSubtitle": "Crea la cuenta del administrador. Solo se puede hacer una vez.",
+    "displayName": "Tu nombre",
+    "username": "Usuario",
+    "usernameHint": "Minúsculas, números, punto o guion bajo. Sin espacios ni acentos. Ej.: william",
+    "code": "Código de invitación",
+    "password": "Contraseña nueva",
+    "confirm": "Repite la contraseña",
+    "passwordHint": "Mínimo {min} caracteres.",
+    "submit": "Guardar y entrar",
+    "submitting": "Guardando…",
+    "back": "Volver a iniciar sesión"
   }
 }

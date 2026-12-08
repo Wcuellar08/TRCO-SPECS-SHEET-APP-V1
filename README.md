@@ -41,11 +41,11 @@ Todo queda en tu computadora: no se usa ningún proyecto real de Firebase.
 
 ### Usuarios de prueba (solo en los emuladores)
 
-| Rol | Correo | Contraseña |
+| Rol | Usuario | Contraseña |
 |---|---|---|
-| Administrador | `admin@trco.test` | `Admin-Local-2026` |
-| Editor | `editor@trco.test` | `Editor-Local-2026` |
-| Visualizador | `viewer@trco.test` | `Viewer-Local-2026` |
+| Administrador | `admin` | `Admin-Local-2026` |
+| Editor | `editor` | `Editor-Local-2026` |
+| Visualizador | `viewer` | `Viewer-Local-2026` |
 
 > Estas cuentas existen solo en los emuladores locales. Los datos se borran al apagar los emuladores.
 

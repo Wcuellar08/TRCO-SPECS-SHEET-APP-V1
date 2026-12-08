@@ -8,8 +8,16 @@ rules_version = '2';
 // Firebase las evalúa en sus servidores en cada lectura y escritura, aunque
 // alguien modifique la app en su navegador.
 //
-// Roles: documento users/{correo-en-minúsculas} con { role, active }.
-//  - Solo cuenta si el correo del usuario está VERIFICADO (email_verified).
+// Acceso con NOMBRE DE USUARIO, sin correos (ver src/lib/auth/username.ts):
+//  - Firebase Auth usa un correo interno {usuario}-{sufijo}@trco-spec-manager.firebaseapp.com.
+//  - users/{usuario} guarda { role, active, uid }. Solo cuenta la cuenta de Firebase cuyo
+//    uid coincide: así una cuenta creada por otra persona con el mismo nombre no sirve.
+//  - El Administrador crea el usuario y un código de invitación (invites/{código}).
+//    La persona lo usa UNA vez para crear su contraseña ("reclamar" su usuario).
+//  - logins/{usuario} dice qué correo interno usar al iniciar sesión (lectura pública
+//    de un solo documento; no se puede listar).
+//  - config/setup: la primera persona en configurar la app queda como Administrador.
+//    Después de eso, nadie más puede hacerlo.
 //  - Solo el Administrador crea o cambia accesos, y no puede modificarse a sí mismo
 //    (así siempre queda al menos un Administrador activo).
 // Todo lo que no está permitido explícitamente está prohibido.
@@ -21,20 +29,26 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null;
     }
-    function myEmail() {
-      return request.auth.token.email.lower();
+    // Correo interno con el formato de la app.
+    function appAccount() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[a-z0-9][a-z0-9._]{1,29}-[a-z0-9]{8}@trco-spec-manager[.]firebaseapp[.]com$');
     }
-    function verified() {
-      return signedIn() && request.auth.token.email != null && request.auth.token.email_verified == true;
+    function myUsername() {
+      return request.auth.token.email.split('@')[0].split('-')[0];
     }
-    function profilePath() {
-      return /databases/$(database)/documents/users/$(myEmail());
+    function userPath(username) {
+      return /databases/$(database)/documents/users/$(username);
     }
     function isActive() {
-      return verified() && exists(profilePath()) && get(profilePath()).data.active == true;
+      return appAccount()
+        && exists(userPath(myUsername()))
+        && get(userPath(myUsername())).data.active == true
+        && get(userPath(myUsername())).data.uid == request.auth.uid;
     }
     function hasRole(roles) {
-      return isActive() && get(profilePath()).data.role in roles;
+      return isActive() && get(userPath(myUsername())).data.role in roles;
     }
     function canRead() {
       return hasRole(['admin', 'editor', 'viewer']);
@@ -45,30 +59,105 @@ service cloud.firestore {
     function isAdmin() {
       return hasRole(['admin']);
     }
+    // Después de esta escritura, ¿este usuario quedará unido a mi cuenta?
+    function ownsAfter(username) {
+      return getAfter(userPath(username)).data.uid == request.auth.uid;
+    }
+    function validUsername(u) {
+      return u.matches('^[a-z0-9][a-z0-9._]{1,29}$');
+    }
 
     function validUser(d) {
-      return d.keys().hasOnly(['email', 'displayName', 'role', 'active', 'locale',
+      return d.keys().hasOnly(['username', 'displayName', 'role', 'active', 'locale', 'uid',
+                               'claimCode', 'claimedAt',
                                'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
-        && d.email is string
+        && d.username is string
         && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 100
         && d.role in ['admin', 'editor', 'viewer']
-        && d.active is bool;
+        && d.active is bool
+        && (d.uid == null || d.uid is string);
     }
 
     // ---------- Accesos ----------
-    match /users/{email} {
-      allow read: if isAdmin() || (verified() && email == myEmail());
-      allow create: if isAdmin()
-        && validUser(request.resource.data)
-        && request.resource.data.email == email
-        && email == email.lower()
-        && request.resource.data.active == true;
-      allow update: if isAdmin()
-        && email != myEmail() // nadie cambia su propio rol ni se desactiva
-        && validUser(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['role', 'active', 'displayName', 'updatedAt', 'updatedBy']);
+    match /users/{username} {
+      allow read: if isAdmin() || (isActive() && username == myUsername());
+
+      // a) El Administrador da acceso (todavía sin cuenta: uid null).
+      // b) Configuración inicial: la primera persona queda como Administrador.
+      allow create: if validUser(request.resource.data)
+        && request.resource.data.username == username
+        && validUsername(username)
+        && request.resource.data.active == true
+        && (
+          (isAdmin() && request.resource.data.uid == null)
+          || (appAccount()
+              && username == myUsername()
+              && !exists(/databases/$(database)/documents/config/setup)
+              && existsAfter(/databases/$(database)/documents/config/setup)
+              && request.resource.data.role == 'admin'
+              && request.resource.data.uid == request.auth.uid)
+        );
+
+      allow update: if validUser(request.resource.data) && (
+        // a) El Administrador cambia rol, estado o nombre, o anula la cuenta (uid null)
+        //    para que la persona use un código nuevo. Nunca a sí mismo.
+        (isAdmin()
+          && username != myUsername()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['role', 'active', 'displayName', 'uid', 'updatedAt', 'updatedBy'])
+          && (request.resource.data.uid == null || request.resource.data.uid == resource.data.uid))
+        ||
+        // b) La persona usa su código de invitación para unir su cuenta nueva.
+        //    El código debe existir, ser para este usuario y borrarse en la misma operación.
+        (appAccount()
+          && username == myUsername()
+          && resource.data.active == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'claimCode', 'claimedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.claimedAt == request.time
+          && request.resource.data.claimCode is string
+          && request.resource.data.claimCode.matches('^[A-HJKMNP-Z2-9]{10}$')
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.claimCode)).data.username == username
+          && !existsAfter(/databases/$(database)/documents/invites/$(request.resource.data.claimCode)))
+      );
       allow delete: if false;
+    }
+
+    // Códigos de invitación de un solo uso. Solo el Administrador los ve.
+    match /invites/{code} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && code.matches('^[A-HJKMNP-Z2-9]{10}$')
+        && request.resource.data.keys().hasOnly(['username', 'createdAt', 'createdBy'])
+        && request.resource.data.username is string
+        && existsAfter(userPath(request.resource.data.username));
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (appAccount() && resource.data.username == myUsername() && ownsAfter(myUsername()));
+    }
+
+    // Qué correo interno usa cada usuario al iniciar sesión.
+    match /logins/{username} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if appAccount()
+        && username == myUsername()
+        && request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.email == request.auth.token.email
+        && ownsAfter(username);
+      allow delete: if isAdmin();
+    }
+
+    // Marca de "la app ya tiene Administrador". Se crea una sola vez.
+    match /config/setup {
+      allow get: if true;
+      allow create: if appAccount()
+        && request.resource.data.keys().hasOnly(['adminUsername', 'at'])
+        && request.resource.data.adminUsername == myUsername()
+        && request.resource.data.at == request.time
+        && ownsAfter(myUsername())
+        && getAfter(userPath(myUsername())).data.role == 'admin';
+      allow update, delete: if false;
     }
 
     // ---------- Catálogo ----------
@@ -129,10 +218,10 @@ service cloud.firestore {
     // Nadie puede editarlas ni borrarlas; solo el Administrador las lee.
     match /activityLogs/{id} {
       allow read: if isAdmin();
-      allow create: if verified()
-        && request.resource.data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'at'])
+      allow create: if isActive()
+        && request.resource.data.keys().hasOnly(['actorUid', 'actorUsername', 'action', 'entityType', 'entityId', 'summary', 'at'])
         && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorEmail.lower() == myEmail()
+        && request.resource.data.actorUsername == myUsername()
         && request.resource.data.at == request.time
         && request.resource.data.summary is string && request.resource.data.summary.size() <= 500;
       allow update, delete: if false;
