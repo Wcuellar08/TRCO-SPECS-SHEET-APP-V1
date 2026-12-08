@@ -2,7 +2,7 @@
 
 **TRCO — THE Raqoon Company**
 
-Sistema privado para crear y guardar las **fichas técnicas (Spec Sheets)** de las prendas de TRCO: medidas por talla, diseños y su ubicación, notas de producción, control de calidad, historial de versiones y PDF para fábrica.
+Sistema de uso privado (solo usuarios autorizados) para crear y guardar las **fichas técnicas (Spec Sheets)** de las prendas de TRCO: medidas por talla, diseños y su ubicación, notas de producción, control de calidad, historial de versiones y PDF para fábrica.
 
 ## Estado
 
@@ -10,8 +10,8 @@ Sistema privado para crear y guardar las **fichas técnicas (Spec Sheets)** de l
 |---|---|---|
 | 1 | Preparación del proyecto | ✅ Terminada |
 | 2 | Diseño de la base de datos | ✅ Terminada |
-| 3 | Configuración de Firebase | 🟡 Código listo; faltan los proyectos en la consola |
-| 4 | Autenticación y permisos | ⏳ Pendiente |
+| 3 | Configuración de Firebase | ✅ Local con emuladores (proyectos en la nube: más adelante) |
+| 4 | Autenticación y permisos | ✅ Lista para revisión |
 | 5 | Biblioteca de prendas | ⏳ Pendiente |
 | 6 | Biblioteca de diseños | ⏳ Pendiente |
 | 7 | Plantillas de medición | ⏳ Pendiente |
@@ -25,15 +25,27 @@ Sistema privado para crear y guardar las **fichas técnicas (Spec Sheets)** de l
 
 Next.js (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui · Lucide Icons · General Sans · Firebase (Cloud Firestore, Authentication, Storage, Security Rules, App Check, Cloud Functions, Admin SDK, App Hosting).
 
-## Cómo ejecutarlo en una computadora
+## Cómo ejecutarlo en una computadora (modo local)
 
-Requisitos: **Node.js 22** o superior.
+Requisitos: **Node.js 22** o superior y **Java 21** (para Firebase Emulator Suite).
 
 ```bash
 npm install
-cp .env.example .env.local   # luego rellenar (Fase 3)
-npm run dev                  # abrir http://localhost:3000
+npm run local        # enciende los emuladores, crea usuarios de prueba y abre la app
 ```
+
+Luego abre http://localhost:3000. El panel de los emuladores está en http://localhost:4000.
+Todo queda en tu computadora: no se usa ningún proyecto real de Firebase.
+
+### Usuarios de prueba (solo en los emuladores)
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | `admin@trco.test` | `Admin-Local-2026` |
+| Editor | `editor@trco.test` | `Editor-Local-2026` |
+| Visualizador | `viewer@trco.test` | `Viewer-Local-2026` |
+
+> Estas cuentas existen solo en los emuladores locales. Los datos se borran al apagar los emuladores.
 
 Otros comandos:
 
@@ -42,7 +54,9 @@ Otros comandos:
 | `npm run lint` | Revisa errores comunes en el código |
 | `npm run typecheck` | Revisa los tipos de TypeScript |
 | `npm test` | Ejecuta las pruebas automáticas |
-| `npm run emulators` | Inicia Firebase Emulator Suite (requiere Java 21) |
+| `npm run local` | Emuladores + usuarios de prueba + app (lo más fácil) |
+| `npm run emulators` | Solo Firebase Emulator Suite |
+| `npm run seed` | Crea los usuarios de prueba (con los emuladores encendidos) |
 | `npm run test:rules` | Prueba las Security Rules con los emuladores |
 | `npm run build` | Compila la app como en producción |
 | `npm run check` | Todo lo anterior junto |
@@ -60,6 +74,8 @@ Otros comandos:
 | [CHANGELOG.md](CHANGELOG.md) | Registro de cambios |
 
 ## Seguridad
+
+- El **repositorio de GitHub es público** por decisión de TRCO. Por eso es aún más importante que nunca contenga claves, contraseñas reales ni datos de clientes.
 
 - Nunca subir archivos `.env`, claves privadas ni cuentas de servicio.
 - La app es privada: no hay registro público de usuarios.

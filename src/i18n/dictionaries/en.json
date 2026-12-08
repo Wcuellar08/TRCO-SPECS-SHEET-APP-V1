@@ -12,24 +12,89 @@
     "title": "Garment spec sheets, all in one place",
     "subtitle": "Keep size-by-size measurements, artworks and production specs for every garment, with version history and factory-ready PDFs.",
     "statusTitle": "Project status",
-    "statusBody": "Phase 2 of 12: database design. The sections below will be enabled phase by phase.",
+    "statusBody": "Phase 4 of 12: sign-in and permissions. The sections below will be enabled phase by phase.",
     "comingSoon": "Coming soon",
     "modulesTitle": "Modules",
     "modules": {
-      "garments": { "title": "Garment library", "body": "Catalog of garments with their variants, colors and photos." },
-      "artworks": { "title": "Artwork library", "body": "PNG artworks with their placements and dimensions." },
-      "templates": { "title": "Measurement templates", "body": "Reusable points of measure per garment type." },
-      "specSheets": { "title": "Spec Sheets", "body": "Complete tech packs with measurements per size." },
-      "production": { "title": "Production & QC", "body": "Production notes and quality control checks." },
-      "pdf": { "title": "PDF", "body": "Export each sheet to PDF to send to the factory." }
+      "garments": {
+        "title": "Garment library",
+        "body": "Catalog of garments with their variants, colors and photos."
+      },
+      "artworks": {
+        "title": "Artwork library",
+        "body": "PNG artworks with their placements and dimensions."
+      },
+      "templates": {
+        "title": "Measurement templates",
+        "body": "Reusable points of measure per garment type."
+      },
+      "specSheets": {
+        "title": "Spec Sheets",
+        "body": "Complete tech packs with measurements per size."
+      },
+      "production": {
+        "title": "Production & QC",
+        "body": "Production notes and quality control checks."
+      },
+      "pdf": {
+        "title": "PDF",
+        "body": "Export each sheet to PDF to send to the factory."
+      }
     }
-  },
-  "errors": {
-    "notFoundTitle": "Page not found",
-    "notFoundBody": "The page you are looking for does not exist.",
-    "backHome": "Back to home"
   },
   "footer": {
     "rights": "TRCO — THE Raqoon Company. Private use."
+  },
+  "nav": {
+    "home": "Home",
+    "users": "Users",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as",
+    "loading": "Loading…"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "editor": "Editor",
+    "viewer": "Viewer"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Access for authorized TRCO users only.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "forgot": "Forgot your password?",
+    "resetSent": "If the email exists, we sent you a link to reset your password.",
+    "resetNeedsEmail": "Type your email above and click the link again.",
+    "noSignup": "There is no public sign-up. Ask an administrator for access.",
+    "localHint": "Local mode (emulators): use the test users from README.md."
+  },
+  "noAccess": {
+    "title": "Access denied",
+    "body": "Your role does not have permission to view this page.",
+    "back": "Back to home"
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Only administrators can create users and change roles. Every change signs the affected user out.",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "status": "Status",
+    "actions": "Actions",
+    "active": "Active",
+    "inactive": "Disabled",
+    "you": "You",
+    "deactivate": "Disable",
+    "activate": "Enable",
+    "saveRole": "Save role",
+    "createTitle": "New user",
+    "tempPassword": "Temporary password (at least 10 characters)",
+    "create": "Create user",
+    "creating": "Creating…",
+    "created": "User created.",
+    "updated": "Changes saved.",
+    "empty": "There are no users yet."
   }
 }

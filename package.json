@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "check": "npm run lint && npm run typecheck && npm run test && npm run test:rules && npm run build",
     "emulators": "firebase emulators:start --project demo-trco-spec-manager",
-    "test:rules": "firebase emulators:exec --project demo-trco-spec-manager --only firestore,storage \"vitest run --config vitest.rules.config.mts\""
+    "test:rules": "firebase emulators:exec --project demo-trco-spec-manager --only firestore,storage \"vitest run --config vitest.rules.config.mts\"",
+    "seed": "node scripts/seed-emulators.mjs",
+    "local": "firebase emulators:exec --ui --project demo-trco-spec-manager --only auth,firestore,storage \"npm run seed && next dev\""
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

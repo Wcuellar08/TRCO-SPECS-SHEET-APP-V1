@@ -4,6 +4,23 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Fase 4 — Autenticación y permisos (2026-12-08, en local)
+
+#### Añadido
+- Inicio de sesión con correo y contraseña (Firebase Authentication) y cookie de sesión `__session` creada y verificada en el servidor.
+- Recuperación de contraseña por correo.
+- Tabla de permisos por rol (`src/lib/auth/permissions.ts`) y verificación en servidor para páginas y acciones.
+- Página de inicio de sesión bilingüe, página "Acceso denegado" y encabezado con usuario, rol y cierre de sesión.
+- Gestión de usuarios para el Administrador: crear usuario con contraseña temporal, cambiar rol, activar y desactivar.
+- Registro de actividades de inicio de sesión y gestión de usuarios.
+- Usuarios de prueba para los emuladores (`npm run seed`) y comando único `npm run local`.
+- `.env.development` con valores por defecto para usar los emuladores.
+- Nuevos errores bilingües: credenciales inválidas, cuenta desactivada, sesión expirada, demasiados intentos, correo duplicado, contraseña débil, último administrador y no modificarse a sí mismo.
+- Componentes de shadcn/ui: input, label, table, alert y native-select.
+
+#### Cambiado
+- Decisiones de TRCO documentadas: repositorio público, desarrollo local primero y preferencia por el plan gratuito de Firebase (con sus límites en `FIREBASE_SETUP.md`).
+
 ### Fase 3 — Configuración de Firebase (2026-12-08)
 
 #### Añadido

@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { notFound } from "next/navigation";
 
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { isLocale } from "@/i18n/config";
@@ -31,13 +30,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <span className="font-semibold tracking-tight">{t.header.brand}</span>
-          <LanguageSwitcher current={lang} label={t.header.language} />
-        </div>
-      </header>
-
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
         <p className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
           {t.home.eyebrow}
@@ -69,9 +61,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </main>
 
-      <footer className="text-muted-foreground border-t py-6 text-center text-xs">
-        {t.footer.rights}
-      </footer>
     </>
   );
 }

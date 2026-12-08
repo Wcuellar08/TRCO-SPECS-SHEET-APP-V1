@@ -46,16 +46,18 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 
 ## 3. Requisitos funcionales
 
-### RF-01 Autenticación (Fase 4)
+### RF-01 Autenticación (Fase 4 ✅ en local)
 - Inicio de sesión con correo y contraseña mediante Firebase Authentication.
 - Recuperación de contraseña por correo.
 - Registro público desactivado: los usuarios los crea un Administrador.
 - Cierre de sesión y expiración de sesión.
 - Un usuario desactivado no puede entrar aunque conozca su contraseña.
 
-### RF-02 Gestión de usuarios (Fase 4)
+### RF-02 Gestión de usuarios (Fase 4 ✅ en local)
 - El Administrador puede invitar/crear usuarios, asignar rol (Administrador, Editor, Visualizador), cambiar rol y desactivar.
 - No se puede quitar el rol al último Administrador.
+- Un Administrador no puede cambiar su propio rol ni desactivarse.
+- Cambiar el rol o desactivar a un usuario cierra sus sesiones abiertas.
 
 ### RF-03 Biblioteca de prendas (Fase 5)
 - Crear una prenda con: código interno (SKU base, único), nombre, categoría (camiseta, hoodie, pantalón, gorra, etc.), temporada/colección, descripción, tela/composición, gramaje, proveedor (opcional), estado (borrador, activa, descontinuada).
@@ -126,6 +128,8 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 | RNF-06 | Respaldos independientes de Firestore y Storage, con restauración probada antes de publicar. |
 | RNF-07 | Código en TypeScript estricto, con pruebas automáticas y verificación en cada Pull Request. |
 | RNF-08 | Documentación en español, actualizada en cada fase. |
+| RNF-09 | El repositorio de GitHub es **público** (decisión de TRCO, 2026-12-08): ningún secreto ni dato real puede estar en el código. |
+| RNF-10 | Desarrollo local primero con Firebase Emulator Suite; se prefiere el plan gratuito de Firebase cuando se publique. |
 
 ---
 

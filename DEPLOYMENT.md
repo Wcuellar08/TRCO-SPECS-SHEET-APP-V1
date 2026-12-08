@@ -1,5 +1,7 @@
 # DEPLOYMENT — Ramas, revisión y publicación
 
+> **Nota (2026-12-08):** el repositorio es **público** por decisión de TRCO, y por ahora la app se desarrolla en local. La forma de publicar se revisará en la Fase 12, porque Firebase App Hosting requiere el plan Blaze y TRCO prefiere el plan gratuito.
+
 ## 1. Ramas de Git
 
 | Rama | Propósito |

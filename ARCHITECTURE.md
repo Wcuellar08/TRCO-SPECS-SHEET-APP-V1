@@ -105,6 +105,27 @@ Ver `DATABASE.md` §2: medidas en milímetros enteros, una ficha por color (ID =
 - **Variables por entorno** en `apphosting.development.yaml` y `apphosting.production.yaml`; el backend elige el archivo por su *Environment name*.
 - **Dependencia `@grpc/grpc-js` forzada a ≥1.14.7** (`overrides` en `package.json`) para corregir una vulnerabilidad conocida en una dependencia interna de Firebase.
 
+## 4d. Inicio de sesión y permisos (Fase 4)
+
+```
+Navegador                         Servidor (Next.js)                    Firebase
+─────────                         ──────────────────                    ────────
+correo + contraseña ───────────────────────────────────────────────▶ Authentication
+                  ◀──────────────────────────────── ID token (1 hora)
+POST /api/auth/session {idToken} ─▶ verifica token y rol ─────────────▶ Admin SDK
+                                    crea cookie de sesión (5 días)
+                  ◀─ cookie "__session" (httpOnly, no legible por JavaScript)
+cada página / acción ─────────────▶ verifySessionCookie(…, checkRevoked)
+                                    ¿rol tiene permiso? (src/lib/auth/permissions.ts)
+```
+
+- **Permisos en un solo archivo:** `src/lib/auth/permissions.ts` define qué puede hacer cada rol. Las páginas usan `requirePermission()` y las acciones de servidor usan `authorize()`; ambas se ejecutan en el servidor.
+- **El rol vive en el token** (*custom claim*). Al cambiar un rol o desactivar a un usuario, el servidor **revoca sus sesiones**: el cambio aplica de inmediato y el usuario debe entrar de nuevo.
+- **Protecciones:** no hay registro público; el Administrador no puede quitarse su propio rol ni desactivarse; siempre debe quedar al menos un Administrador activo; el inicio de sesión no revela si un correo existe; la API de sesión rechaza peticiones de otros sitios (CSRF); el destino después de iniciar sesión solo puede ser una ruta interna.
+- **Cerrar sesión** borra la cookie y revoca las sesiones del usuario en todos sus dispositivos.
+- **Registro de actividades:** inicio de sesión, creación de usuarios, cambios de rol y activación/desactivación quedan en `activityLogs`.
+- **Proxy:** si no hay cookie, envía al inicio de sesión (filtro rápido). La verificación real siempre la hace el servidor.
+
 ## 5. Seguridad (plan por capas)
 
 1. **Interfaz:** oculta acciones no permitidas (solo comodidad, no seguridad).

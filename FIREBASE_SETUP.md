@@ -1,6 +1,10 @@
 # FIREBASE_SETUP — Configuración de Firebase
 
-**Estado:** Fase 3. El código ya está preparado. Falta crear los proyectos en la consola de Firebase (requiere la cuenta de Google de TRCO) y copiar su configuración pública.
+**Estado:** Fase 3. El código ya está preparado.
+
+> **Decisión de TRCO (2026-12-08):** por ahora todo se desarrolla **en local con Firebase Emulator Suite** (sin proyectos en la nube y sin costo). Los proyectos de Firebase se crearán más adelante.
+>
+> **Plan gratuito (Spark) — límites a considerar cuando se cree el proyecto real:** el plan Spark incluye Authentication y Cloud Firestore, pero **no** incluye Cloud Storage (desde febrero de 2026), Firebase App Hosting ni Cloud Functions; esos requieren el plan Blaze (pago por uso, con capa gratuita). Antes de publicar se decidirá cómo guardar imágenes y dónde alojar la app. Los emuladores sí incluyen todo, así que el desarrollo local no se ve afectado.
 
 ---
 
@@ -25,7 +29,7 @@
 4. **Google Analytics:** desactívalo (no se necesita).
 5. Pulsa **Crear proyecto**.
 
-### Paso 2 — Plan Blaze y alerta de presupuesto
+### Paso 2 — Plan (decisión pendiente; ver nota al inicio)
 1. En el menú de abajo a la izquierda pulsa **Spark → Actualizar** y elige **Blaze** (pago por uso).
    Es necesario para App Hosting y Cloud Functions. Tiene una capa gratuita amplia; una app privada con pocos usuarios normalmente cuesta muy poco o nada.
 2. Al activar Blaze, crea una **alerta de presupuesto** (por ejemplo 10 USD al mes). La alerta avisa por correo; no detiene el servicio.

@@ -38,6 +38,38 @@ export const ERROR_MESSAGES = {
     es: "Firebase no está configurado para este entorno.",
     en: "Firebase is not configured for this environment.",
   },
+  INVALID_CREDENTIALS: {
+    es: "Correo o contraseña incorrectos.",
+    en: "Incorrect email or password.",
+  },
+  USER_DISABLED: {
+    es: "Tu cuenta está desactivada. Contacta a un administrador.",
+    en: "Your account is disabled. Contact an administrator.",
+  },
+  SESSION_EXPIRED: {
+    es: "Tu sesión expiró. Inicia sesión de nuevo.",
+    en: "Your session has expired. Please sign in again.",
+  },
+  TOO_MANY_ATTEMPTS: {
+    es: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+    en: "Too many attempts. Wait a few minutes and try again.",
+  },
+  EMAIL_IN_USE: {
+    es: "Ya existe un usuario con ese correo.",
+    en: "A user with that email already exists.",
+  },
+  WEAK_PASSWORD: {
+    es: "La contraseña debe tener al menos 10 caracteres.",
+    en: "The password must be at least 10 characters long.",
+  },
+  LAST_ADMIN: {
+    es: "Debe quedar al menos un administrador activo.",
+    en: "At least one active administrator must remain.",
+  },
+  CANNOT_MODIFY_SELF: {
+    es: "No puedes cambiar tu propio rol ni desactivar tu propia cuenta.",
+    en: "You cannot change your own role or disable your own account.",
+  },
   NETWORK: {
     es: "No hay conexión con el servidor.",
     en: "Cannot reach the server.",
