@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-trco-spec-manager"
+    "default": "demo-trco-spec-manager",
+    "prod": "trco-spec-manager"
   }
 }
