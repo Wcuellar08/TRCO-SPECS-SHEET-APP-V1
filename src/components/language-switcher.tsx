@@ -10,16 +10,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { type Locale, locales, switchLocaleInPath } from "@/i18n/config";
+import { LOCALE_STORAGE_KEY, type Locale, locales, switchLocaleInPath } from "@/i18n/config";
 
 const LABELS: Record<Locale, string> = { es: "Español", en: "English" };
 
-/** Selector de idioma: cambia el idioma de la URL. El proxy recuerda la elección en una cookie. */
+/** Selector de idioma: cambia el idioma de la URL y lo recuerda en este navegador. */
 export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
   const router = useRouter();
   const pathname = usePathname();
 
   function select(locale: Locale) {
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    } catch {
+      // Modo privado del navegador: no pasa nada si no se puede guardar.
+    }
     router.push(switchLocaleInPath(pathname, locale));
   }
 

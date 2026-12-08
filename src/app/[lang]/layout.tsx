@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AuthProvider } from "@/components/auth-provider";
 import { isLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 
 import "../globals.css";
+
+// Genera una versión de la app por cada idioma (/es y /en). Otros idiomas: 404.
+export const dynamicParams = false;
 
 // Prerenderiza una versión de la app por cada idioma (/es y /en).
 export function generateStaticParams() {
@@ -29,7 +33,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
 
   return (
     <html lang={lang} className="h-full">
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

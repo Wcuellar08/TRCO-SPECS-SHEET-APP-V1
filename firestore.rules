@@ -2,15 +2,18 @@ rules_version = '2';
 
 // =====================================================================
 // TRCO Spec Manager — Reglas de Cloud Firestore
-// ESTADO: probadas con Firebase Emulator Suite (tests/rules, npm run test:rules).
 //
-// Decisiones:
-//  1. El rol viene de un "custom claim" del token (request.auth.token.role),
-//     que solo el servidor (Firebase Admin SDK) puede asignar.
-//  2. El navegador SOLO LEE. Todas las escrituras pasan por el servidor de Next.js,
-//     que valida datos y permisos y usa el Admin SDK. Así nadie puede escribir
-//     directamente en la base de datos saltándose la app.
-//  3. Todo lo que no está permitido explícitamente está prohibido.
+// La app se publica en GitHub Pages (sin servidor), así que el navegador
+// habla directamente con Firestore. ESTAS REGLAS SON LA SEGURIDAD REAL:
+// Firebase las evalúa en sus servidores en cada lectura y escritura, aunque
+// alguien modifique la app en su navegador.
+//
+// Roles: documento users/{correo-en-minúsculas} con { role, active }.
+//  - Solo cuenta si el correo del usuario está VERIFICADO (email_verified).
+//  - Solo el Administrador crea o cambia accesos, y no puede modificarse a sí mismo
+//    (así siempre queda al menos un Administrador activo).
+// Todo lo que no está permitido explícitamente está prohibido.
+// Probadas con Firebase Emulator Suite: tests/rules (npm run test:rules).
 // =====================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -18,68 +21,121 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null;
     }
-    function role() {
-      return request.auth.token.role;
+    function myEmail() {
+      return request.auth.token.email.lower();
     }
-    function hasAnyRole() {
-      return signedIn() && role() in ['admin', 'editor', 'viewer'];
+    function verified() {
+      return signedIn() && request.auth.token.email != null && request.auth.token.email_verified == true;
+    }
+    function profilePath() {
+      return /databases/$(database)/documents/users/$(myEmail());
+    }
+    function isActive() {
+      return verified() && exists(profilePath()) && get(profilePath()).data.active == true;
+    }
+    function hasRole(roles) {
+      return isActive() && get(profilePath()).data.role in roles;
+    }
+    function canRead() {
+      return hasRole(['admin', 'editor', 'viewer']);
+    }
+    function canEdit() {
+      return hasRole(['admin', 'editor']);
     }
     function isAdmin() {
-      return signedIn() && role() == 'admin';
+      return hasRole(['admin']);
     }
 
-    // Usuarios: cada uno ve su propio perfil; el Administrador ve todos.
-    match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow write: if false;
+    function validUser(d) {
+      return d.keys().hasOnly(['email', 'displayName', 'role', 'active', 'locale',
+                               'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && d.email is string
+        && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 100
+        && d.role in ['admin', 'editor', 'viewer']
+        && d.active is bool;
     }
 
-    // Catálogo y fichas: lectura para cualquier rol válido.
+    // ---------- Accesos ----------
+    match /users/{email} {
+      allow read: if isAdmin() || (verified() && email == myEmail());
+      allow create: if isAdmin()
+        && validUser(request.resource.data)
+        && request.resource.data.email == email
+        && email == email.lower()
+        && request.resource.data.active == true;
+      allow update: if isAdmin()
+        && email != myEmail() // nadie cambia su propio rol ni se desactiva
+        && validUser(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['role', 'active', 'displayName', 'updatedAt', 'updatedBy']);
+      allow delete: if false;
+    }
+
+    // ---------- Catálogo ----------
+    // (La validación detallada de campos se agrega en las fases de cada módulo.)
     match /garments/{id} {
-      allow read: if hasAnyRole();
-      allow write: if false;
+      allow read: if canRead();
+      allow create, update: if canEdit();
+      allow delete: if isAdmin();
     }
     match /garmentVariants/{id} {
-      allow read: if hasAnyRole();
-      allow write: if false;
+      allow read: if canRead();
+      allow create, update: if canEdit();
+      allow delete: if isAdmin();
     }
     match /artworks/{id} {
-      allow read: if hasAnyRole();
-      allow write: if false;
+      allow read: if canRead();
+      allow create, update: if canEdit();
+      allow delete: if isAdmin();
     }
     match /measurementTemplates/{id} {
-      allow read: if hasAnyRole();
-      allow write: if false;
+      allow read: if canRead();
+      allow create, update: if canEdit();
+      allow delete: if isAdmin();
       match /fields/{fieldId} {
-        allow read: if hasAnyRole();
-        allow write: if false;
+        allow read: if canRead();
+        allow create, update: if canEdit();
+        allow delete: if isAdmin();
       }
     }
-    match /specSheets/{sheetId} {
-      allow read: if hasAnyRole();
-      allow write: if false;
 
-      // Subcolecciones de la ficha (medidas, estampados, producción, calidad).
+    // ---------- Fichas técnicas ----------
+    match /specSheets/{sheetId} {
+      allow read: if canRead();
+      allow create, update: if canEdit();
+      allow delete: if isAdmin();
+
       match /{sub}/{docId} {
-        allow read: if hasAnyRole() && sub in ['measurements', 'placements', 'productionNotes', 'qualityChecks'];
-        allow write: if false;
+        allow read: if canRead() && sub in ['measurements', 'placements', 'productionNotes', 'qualityChecks'];
+        allow create, update: if canEdit() && sub in ['measurements', 'placements', 'productionNotes', 'qualityChecks'];
+        allow delete: if isAdmin() && sub in ['measurements', 'placements', 'productionNotes', 'qualityChecks'];
       }
 
-      // Versiones aprobadas: inmutables para siempre.
+      // Versiones aprobadas: solo el Administrador las crea y NUNCA se modifican ni se borran.
       match /versions/{versionId} {
-        allow read: if hasAnyRole();
-        allow write: if false;
+        allow read: if canRead();
+        allow create: if isAdmin() && !exists(/databases/$(database)/documents/specSheets/$(sheetId)/versions/$(versionId));
+        allow update, delete: if false;
         match /{sub}/{docId} {
-          allow read: if hasAnyRole();
-          allow write: if false;
+          allow read: if canRead();
+          allow create: if isAdmin();
+          allow update, delete: if false;
         }
       }
     }
 
-    // Registro de actividades: solo el Administrador puede leerlo; nadie lo edita.
+    // ---------- Registro de actividades ----------
+    // Cada usuario solo puede registrar acciones a su propio nombre y con la hora del servidor.
+    // Nadie puede editarlas ni borrarlas; solo el Administrador las lee.
     match /activityLogs/{id} {
       allow read: if isAdmin();
-      allow write: if false;
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'at'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail.lower() == myEmail()
+        && request.resource.data.at == request.time
+        && request.resource.data.summary is string && request.resource.data.summary.size() <= 500;
+      allow update, delete: if false;
     }
   }
 }

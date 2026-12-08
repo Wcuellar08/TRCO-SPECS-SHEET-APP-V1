@@ -252,7 +252,7 @@ export const ACTIVITY_ACTIONS = [
 export const ENTITY_TYPES = ["user", "garment", "garmentVariant", "artwork", "measurementTemplate", "specSheet", "file"] as const;
 
 export const activityLogSchema = z.object({
-  actorUid: z.string().min(1),
+  actorUid: z.string().min(1).max(128),
   actorEmail: z.email(),
   action: z.enum(ACTIVITY_ACTIONS),
   entityType: z.enum(ENTITY_TYPES),

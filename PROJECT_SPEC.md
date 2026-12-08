@@ -52,12 +52,13 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 - Registro público desactivado: los usuarios los crea un Administrador.
 - Cierre de sesión y expiración de sesión.
 - Un usuario desactivado no puede entrar aunque conozca su contraseña.
+- La primera vez, cada usuario debe verificar su correo.
 
 ### RF-02 Gestión de usuarios (Fase 4 ✅ en local)
-- El Administrador puede invitar/crear usuarios, asignar rol (Administrador, Editor, Visualizador), cambiar rol y desactivar.
+- El Administrador da acceso (correo, nombre y rol), cambia roles y desactiva. La cuenta de inicio de sesión se crea en la consola de Firebase (sin servidor no se pueden crear cuentas desde la app).
 - No se puede quitar el rol al último Administrador.
 - Un Administrador no puede cambiar su propio rol ni desactivarse.
-- Cambiar el rol o desactivar a un usuario cierra sus sesiones abiertas.
+- Cambiar el rol o desactivar a un usuario aplica de inmediato.
 
 ### RF-03 Biblioteca de prendas (Fase 5)
 - Crear una prenda con: código interno (SKU base, único), nombre, categoría (camiseta, hoodie, pantalón, gorra, etc.), temporada/colección, descripción, tela/composición, gramaje, proveedor (opcional), estado (borrador, activa, descontinuada).
@@ -121,15 +122,15 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 | Código | Requisito |
 |---|---|
 | RNF-01 | Aplicación privada: ninguna página con datos es accesible sin sesión. No indexable por buscadores. |
-| RNF-02 | Permisos validados en el servidor y en Firebase Security Rules, no solo en la interfaz. |
-| RNF-03 | Credenciales administrativas (Firebase Admin SDK) solo en servidor. Nunca en el navegador ni en el repositorio. |
-| RNF-04 | Entornos separados: Firebase de **desarrollo** y de **producción**, sin mezclar datos. |
+| RNF-02 | Permisos validados en Firebase Security Rules, no solo en la interfaz. (Sin servidor propio desde la decisión de publicar en GitHub Pages.) |
+| RNF-03 | Ninguna credencial administrativa en el navegador ni en el repositorio. |
+| RNF-04 | Entornos separados: Firebase Emulator Suite para desarrollo y pruebas; proyecto real de Firebase para producción, sin mezclar datos. |
 | RNF-05 | Diseño responsivo: usable en iPhone, iPad y computadora. |
 | RNF-06 | Respaldos independientes de Firestore y Storage, con restauración probada antes de publicar. |
 | RNF-07 | Código en TypeScript estricto, con pruebas automáticas y verificación en cada Pull Request. |
 | RNF-08 | Documentación en español, actualizada en cada fase. |
 | RNF-09 | El repositorio de GitHub es **público** (decisión de TRCO, 2026-12-08): ningún secreto ni dato real puede estar en el código. |
-| RNF-10 | Desarrollo local primero con Firebase Emulator Suite; se prefiere el plan gratuito de Firebase cuando se publique. |
+| RNF-10 | Plan gratuito de Firebase (Spark) y publicación en **GitHub Pages** (decisión de TRCO, 2026-12-08). |
 
 ---
 

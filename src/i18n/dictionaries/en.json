@@ -68,7 +68,8 @@
     "resetSent": "If the email exists, we sent you a link to reset your password.",
     "resetNeedsEmail": "Type your email above and click the link again.",
     "noSignup": "There is no public sign-up. Ask an administrator for access.",
-    "localHint": "Local mode (emulators): use the test users from README.md."
+    "localHint": "Local mode (emulators): use the test users from README.md.",
+    "notConfigured": "Firebase is not configured yet. Sign-in will work once the Firebase project is connected."
   },
   "noAccess": {
     "title": "Access denied",
@@ -77,7 +78,7 @@
   },
   "users": {
     "title": "Users",
-    "subtitle": "Only administrators can create users and change roles. Every change signs the affected user out.",
+    "subtitle": "Only administrators can grant access and change roles. Changes apply immediately.",
     "name": "Name",
     "email": "Email",
     "role": "Role",
@@ -89,12 +90,22 @@
     "deactivate": "Disable",
     "activate": "Enable",
     "saveRole": "Save role",
-    "createTitle": "New user",
-    "tempPassword": "Temporary password (at least 10 characters)",
-    "create": "Create user",
-    "creating": "Creating…",
-    "created": "User created.",
+    "createTitle": "Grant access to a person",
+    "create": "Grant access",
+    "creating": "Saving…",
+    "created": "Access saved. Now create their account in Firebase (steps below).",
     "updated": "Changes saved.",
-    "empty": "There are no users yet."
+    "empty": "There are no users yet.",
+    "steps": "Next: open Firebase Console → Authentication → Add user, with the same email and a temporary password. The person must verify their email the first time they sign in."
+  },
+  "access": {
+    "verifyTitle": "Verify your email",
+    "verifyBody": "For security, you must confirm your email {email} before entering. We will send you a link.",
+    "verifySend": "Send verification link",
+    "verifySent": "Link sent. Open it from your email and then click \"I've verified\".",
+    "verifyDone": "I've verified",
+    "noAccountTitle": "No access",
+    "noAccountBody": "Your account ({email}) does not have an active role in TRCO Spec Manager. Ask an administrator for access.",
+    "signOut": "Sign out"
   }
 }

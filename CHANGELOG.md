@@ -4,6 +4,25 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Publicación en GitHub Pages (2026-12-08)
+
+> ⚠️ **Reglas de Firestore nuevas:** al crear el proyecto real, pegar `firestore.rules` en la consola de Firebase.
+
+#### Cambiado (decisión de TRCO)
+- La app ahora se publica en **GitHub Pages** (exportación estática de Next.js), con el plan gratuito de Firebase.
+- La sesión vive en Firebase Authentication del navegador; los roles se guardan en Firestore `users/{correo}` y se exigen con **Security Rules** (correo verificado, rol activo, sin modificarse a uno mismo).
+- Gestión de accesos desde el navegador; las cuentas se crean en la consola de Firebase.
+- Cambios de rol y desactivaciones se aplican al instante (escucha en tiempo real).
+- Idioma recordado en el navegador (localStorage) en lugar de cookie.
+- Pruebas de Security Rules reescritas: 25 pruebas.
+
+#### Añadido
+- Publicación automática con GitHub Actions (`.github/workflows/pages.yml`).
+- Pantallas "Verifica tu correo" y "Sin acceso".
+
+#### Eliminado
+- Servidor: proxy, ruta `/api/auth/session`, acciones de servidor, Firebase Admin SDK en la app y archivos de App Hosting.
+
 ### Fase 4 — Autenticación y permisos (2026-12-08, en local)
 
 #### Añadido

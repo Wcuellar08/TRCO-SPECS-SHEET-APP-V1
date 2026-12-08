@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TRCO Spec Manager</title>
+    <script>
+      // Elige el idioma: 1) el guardado, 2) el del navegador, 3) español.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("trco_locale"); } catch (e) {}
+        var nav = (navigator.language || "es").toLowerCase().slice(0, 2);
+        var lang = saved === "en" || saved === "es" ? saved : nav === "en" ? "en" : "es";
+        location.replace("./" + lang + "/");
+      })();
+    </script>
+  </head>
+  <body>
+    <p><a href="./es/">TRCO Spec Manager</a></p>
+  </body>
+</html>

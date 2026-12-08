@@ -20,14 +20,14 @@
 3. **Una ficha por color garantizada.** El ID del documento de la ficha (`specSheets/{id}`) es el mismo ID de la variante. Es imposible crear dos fichas para el mismo color.
 4. **Las fichas copian, no enlazan.** Al crear una ficha desde una plantilla, los puntos de medida se **copian**. Al usar un diseño, se copian su código, nombre y archivo. Cambiar la plantilla o el diseño después **no** altera fichas existentes.
 5. **Versiones inmutables.** Al aprobar, se guarda una copia completa en `versions/vNNNN`. Las reglas de seguridad impiden modificarla o borrarla.
-6. **El navegador solo lee.** Todas las escrituras las hace el servidor (validando datos con Zod y permisos por rol). Las reglas de Firestore bloquean cualquier escritura directa.
-7. **Roles en el token.** El rol (`admin`, `editor`, `viewer`) se guarda como *custom claim* de Firebase Authentication, que solo el servidor puede asignar, y se copia en `users/{uid}` para mostrarlo.
+6. **Sin servidor (GitHub Pages).** El navegador lee y escribe directamente en Firestore; las **Security Rules** validan rol, correo verificado y datos en cada operación.
+7. **Roles en Firestore.** El rol (`admin`, `editor`, `viewer`) y el estado `active` se guardan en `users/{correo en minúsculas}`. Las reglas lo leen en cada operación.
 8. **Documentos pequeños.** Todos los arreglos tienen límite; lo que puede crecer (medidas, estampados, notas, controles, versiones) va en subcolecciones.
 
 ## 3. Mapa de colecciones
 
 ```
-users/{uid}
+users/{correo}                              ← ID = correo en minúsculas
 garments/{garmentId}
 garmentVariants/{variantId}                 ← un documento por color
 artworks/{artworkId}
@@ -48,12 +48,12 @@ activityLogs/{logId}
 
 Todos los documentos editables llevan además `createdAt`, `createdBy`, `updatedAt`, `updatedBy` (los pone el servidor).
 
-### `users/{uid}`
+### `users/{correo}`
 | Campo | Tipo | Notas |
 |---|---|---|
 | email | texto | |
 | displayName | texto | |
-| role | `admin` \| `editor` \| `viewer` | Copia del custom claim |
+| role | `admin` \| `editor` \| `viewer` | Lo leen las Security Rules |
 | active | booleano | Desactivado = no puede entrar |
 | locale | `es` \| `en` | Idioma preferido |
 
@@ -165,6 +165,6 @@ En Firestore se guarda la **ruta** del archivo, nunca un enlace público.
 
 ## 7. Reglas de seguridad
 
-- `firestore.rules`: lectura para usuarios con rol; `activityLogs` solo Administrador; **todas las escrituras bloqueadas** (las hace el servidor).
-- `storage.rules`: archivos privados; Editor y Administrador pueden **subir** fotos (PNG/JPG, máx. 20 MB) y diseños (solo PNG, máx. 50 MB); nadie reemplaza ni borra originales desde el navegador; miniaturas y PDF solo desde el servidor.
-- **Estado:** probadas con Firebase Emulator Suite (15 pruebas en `tests/rules/`, se ejecutan con `npm run test:rules`). Se revisarán otra vez en la Fase 4 junto con el inicio de sesión real.
+- `firestore.rules`: requiere correo verificado y un acceso activo en `users/{correo}`. Lectura para los tres roles; crear/editar para Administrador y Editor; eliminar solo Administrador; `users` solo lo gestiona el Administrador (sin modificarse a sí mismo); versiones aprobadas inmutables; `activityLogs` solo a nombre propio, sin edición, lectura solo Administrador.
+- `storage.rules`: mismo modelo de roles (leído de Firestore); fotos PNG/JPG y diseños solo PNG; originales no se reemplazan ni borran. Storage requiere plan Blaze en proyectos nuevos.
+- **Probadas:** 25 pruebas en `tests/rules/` (`npm run test:rules`).

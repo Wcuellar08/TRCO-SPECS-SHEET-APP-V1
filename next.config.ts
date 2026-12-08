@@ -2,23 +2,23 @@ import type { NextConfig } from "next";
 
 /**
  * Configuración de Next.js para TRCO Spec Manager.
- * Importante: NO se usa `output: "export"` (exportación estática), porque la app
- * necesita servidor (Firebase App Hosting) para autenticación y permisos.
+ *
+ * Decisión de TRCO (2026-12-08): la app se publica en GitHub Pages.
+ * Por eso se usa exportación estática (`output: "export"`): Next.js genera
+ * archivos HTML/JS/CSS que funcionan sin servidor. Toda la seguridad de los datos
+ * la aplican las Firebase Security Rules (ver firestore.rules).
+ *
+ * NEXT_PUBLIC_BASE_PATH: en GitHub Pages la app vive en /TRCO-SPECS-SHEET-APP-V1;
+ * en la computadora local queda vacío.
  */
-const securityHeaders = [
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-];
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
+  basePath: basePath || undefined,
+  trailingSlash: true, // GitHub Pages sirve carpetas con index.html
+  images: { unoptimized: true },
   poweredByHeader: false,
-  async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
-  },
   turbopack: {
     rules: {
       "*.css": {

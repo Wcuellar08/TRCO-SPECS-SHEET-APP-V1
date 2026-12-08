@@ -68,7 +68,8 @@
     "resetSent": "Si el correo existe, te enviamos un enlace para cambiar la contraseña.",
     "resetNeedsEmail": "Escribe tu correo arriba y vuelve a pulsar el enlace.",
     "noSignup": "No hay registro público. Pide acceso a un administrador.",
-    "localHint": "Modo local (emuladores): usa los usuarios de prueba de README.md."
+    "localHint": "Modo local (emuladores): usa los usuarios de prueba de README.md.",
+    "notConfigured": "Firebase todavía no está configurado. El inicio de sesión funcionará cuando se conecte el proyecto de Firebase."
   },
   "noAccess": {
     "title": "Acceso denegado",
@@ -77,7 +78,7 @@
   },
   "users": {
     "title": "Usuarios",
-    "subtitle": "Solo los administradores pueden crear usuarios y cambiar roles. Cada cambio cierra la sesión del usuario afectado.",
+    "subtitle": "Solo los administradores pueden dar acceso y cambiar roles. Los cambios aplican de inmediato.",
     "name": "Nombre",
     "email": "Correo",
     "role": "Rol",
@@ -89,12 +90,22 @@
     "deactivate": "Desactivar",
     "activate": "Activar",
     "saveRole": "Guardar rol",
-    "createTitle": "Nuevo usuario",
-    "tempPassword": "Contraseña temporal (mínimo 10 caracteres)",
-    "create": "Crear usuario",
-    "creating": "Creando…",
-    "created": "Usuario creado.",
+    "createTitle": "Dar acceso a una persona",
+    "create": "Dar acceso",
+    "creating": "Guardando…",
+    "created": "Acceso guardado. Ahora crea su cuenta en Firebase (pasos abajo).",
     "updated": "Cambios guardados.",
-    "empty": "Todavía no hay usuarios."
+    "empty": "Todavía no hay usuarios.",
+    "steps": "Después: entra a Firebase Console → Authentication → Agregar usuario, con el mismo correo y una contraseña temporal. La persona deberá verificar su correo la primera vez que entre."
+  },
+  "access": {
+    "verifyTitle": "Verifica tu correo",
+    "verifyBody": "Por seguridad, antes de entrar debes confirmar tu correo {email}. Te enviaremos un enlace.",
+    "verifySend": "Enviar enlace de verificación",
+    "verifySent": "Enlace enviado. Ábrelo desde tu correo y luego pulsa \"Ya verifiqué\".",
+    "verifyDone": "Ya verifiqué",
+    "noAccountTitle": "Sin acceso",
+    "noAccountBody": "Tu cuenta ({email}) no tiene un rol activo en TRCO Spec Manager. Pide acceso a un administrador.",
+    "signOut": "Cerrar sesión"
   }
 }

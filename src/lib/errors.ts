@@ -46,21 +46,13 @@ export const ERROR_MESSAGES = {
     es: "Tu cuenta está desactivada. Contacta a un administrador.",
     en: "Your account is disabled. Contact an administrator.",
   },
-  SESSION_EXPIRED: {
-    es: "Tu sesión expiró. Inicia sesión de nuevo.",
-    en: "Your session has expired. Please sign in again.",
-  },
   TOO_MANY_ATTEMPTS: {
     es: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     en: "Too many attempts. Wait a few minutes and try again.",
   },
   EMAIL_IN_USE: {
-    es: "Ya existe un usuario con ese correo.",
-    en: "A user with that email already exists.",
-  },
-  WEAK_PASSWORD: {
-    es: "La contraseña debe tener al menos 10 caracteres.",
-    en: "The password must be at least 10 characters long.",
+    es: "Ese correo ya tiene acceso.",
+    en: "That email already has access.",
   },
   LAST_ADMIN: {
     es: "Debe quedar al menos un administrador activo.",

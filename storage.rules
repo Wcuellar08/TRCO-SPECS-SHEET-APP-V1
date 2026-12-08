@@ -2,21 +2,32 @@ rules_version = '2';
 
 // =====================================================================
 // TRCO Spec Manager — Reglas de Firebase Storage
-// ESTADO: probadas con Firebase Emulator Suite (tests/rules, npm run test:rules).
+// (Storage requiere el plan Blaze en proyectos nuevos; se usará cuando TRCO lo decida.)
 //
-//  - Todos los archivos son privados: se requiere sesión con rol válido para leerlos.
-//  - Administrador y Editor pueden subir fotos de prendas (PNG/JPG) y diseños (solo PNG).
-//  - Miniaturas y PDF los genera solo el servidor (Cloud Functions / Admin SDK).
+//  - Archivos privados: se requiere un rol activo (leído de Firestore users/{correo}).
+//  - Administrador y Editor suben fotos de prendas (PNG/JPG) y diseños (solo PNG).
 //  - Los archivos originales no se reemplazan ni se borran desde el navegador.
+//  - Miniaturas y PDF: rutas reservadas (se definen en fases posteriores).
+// Probadas con Firebase Emulator Suite: tests/rules (npm run test:rules).
 // =====================================================================
 service firebase.storage {
   match /b/{bucket}/o {
 
-    function hasAnyRole() {
-      return request.auth != null && request.auth.token.role in ['admin', 'editor', 'viewer'];
+    function profile() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.token.email.lower())).data;
+    }
+    function hasRole(roles) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.token.email.lower()))
+        && profile().active == true
+        && profile().role in roles;
+    }
+    function canRead() {
+      return hasRole(['admin', 'editor', 'viewer']);
     }
     function canEdit() {
-      return request.auth != null && request.auth.token.role in ['admin', 'editor'];
+      return hasRole(['admin', 'editor']);
     }
     function maxSize(mb) {
       return request.resource.size < mb * 1024 * 1024;
@@ -27,37 +38,36 @@ service firebase.storage {
 
     // Fotos de prendas: PNG, JPG o JPEG, máximo 20 MB.
     match /garments/{garmentId}/variants/{variantId}/images/{fileName} {
-      allow read: if hasAnyRole();
+      allow read: if canRead();
       allow create: if canEdit() && isNew() && maxSize(20)
         && request.resource.contentType in ['image/png', 'image/jpeg']
         && fileName.matches('^[A-Za-z0-9_-]+\\.(png|jpg|jpeg)$');
       allow update, delete: if false;
     }
 
-    // Diseños: solo PNG, máximo 50 MB (archivos de alta resolución).
+    // Diseños: solo PNG, máximo 50 MB.
     match /artworks/{artworkId}/original/{fileName} {
-      allow read: if hasAnyRole();
+      allow read: if canRead();
       allow create: if canEdit() && isNew() && maxSize(50)
         && request.resource.contentType == 'image/png'
         && fileName.matches('^[A-Za-z0-9_-]+\\.png$');
       allow update, delete: if false;
     }
 
-    // Miniaturas y PDF: lectura con rol; escritura solo desde el servidor.
+    // Miniaturas y PDF: lectura con rol; escritura se define en fases posteriores.
     match /garments/{garmentId}/variants/{variantId}/thumbnails/{fileName} {
-      allow read: if hasAnyRole();
+      allow read: if canRead();
       allow write: if false;
     }
     match /artworks/{artworkId}/thumbnails/{fileName} {
-      allow read: if hasAnyRole();
+      allow read: if canRead();
       allow write: if false;
     }
     match /specSheets/{sheetId}/pdf/{fileName} {
-      allow read: if hasAnyRole();
+      allow read: if canRead();
       allow write: if false;
     }
 
-    // Cualquier otra ruta: prohibida.
     match /{allPaths=**} {
       allow read, write: if false;
     }

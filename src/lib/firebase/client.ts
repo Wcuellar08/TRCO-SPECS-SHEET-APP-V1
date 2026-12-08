@@ -1,9 +1,9 @@
 /**
  * Firebase en el NAVEGADOR (Firebase JS SDK).
  *
- * Se usa solo para: iniciar sesión, leer datos permitidos por las Security Rules
- * y subir archivos permitidos por las Storage Rules. Las escrituras de datos
- * se hacen en el servidor (ver admin.ts).
+ * La app se publica en GitHub Pages (sin servidor), así que el navegador habla
+ * directamente con Firebase. La seguridad la aplican las Security Rules
+ * (firestore.rules y storage.rules), que Firebase evalúa en sus servidores.
  */
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";

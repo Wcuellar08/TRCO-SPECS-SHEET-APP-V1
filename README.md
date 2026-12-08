@@ -2,6 +2,8 @@
 
 **TRCO — THE Raqoon Company**
 
+**Link:** https://wcuellar08.github.io/TRCO-SPECS-SHEET-APP-V1/
+
 Sistema de uso privado (solo usuarios autorizados) para crear y guardar las **fichas técnicas (Spec Sheets)** de las prendas de TRCO: medidas por talla, diseños y su ubicación, notas de producción, control de calidad, historial de versiones y PDF para fábrica.
 
 ## Estado
@@ -10,8 +12,8 @@ Sistema de uso privado (solo usuarios autorizados) para crear y guardar las **fi
 |---|---|---|
 | 1 | Preparación del proyecto | ✅ Terminada |
 | 2 | Diseño de la base de datos | ✅ Terminada |
-| 3 | Configuración de Firebase | ✅ Local con emuladores (proyectos en la nube: más adelante) |
-| 4 | Autenticación y permisos | ✅ Lista para revisión |
+| 3 | Configuración de Firebase | 🟡 Emuladores listos; falta el proyecto real (plan gratuito) |
+| 4 | Autenticación y permisos | ✅ Adaptada a GitHub Pages; lista para revisión |
 | 5 | Biblioteca de prendas | ⏳ Pendiente |
 | 6 | Biblioteca de diseños | ⏳ Pendiente |
 | 7 | Plantillas de medición | ⏳ Pendiente |
@@ -23,7 +25,7 @@ Sistema de uso privado (solo usuarios autorizados) para crear y guardar las **fi
 
 ## Tecnologías
 
-Next.js (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui · Lucide Icons · General Sans · Firebase (Cloud Firestore, Authentication, Storage, Security Rules, App Check, Cloud Functions, Admin SDK, App Hosting).
+Next.js (App Router, exportación estática) · React · TypeScript · Tailwind CSS · shadcn/ui · Lucide Icons · General Sans · Firebase (Authentication, Cloud Firestore, Security Rules, Emulator Suite) · GitHub Pages.
 
 ## Cómo ejecutarlo en una computadora (modo local)
 
@@ -69,7 +71,7 @@ Otros comandos:
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Cómo está construida y por qué |
 | [DATABASE.md](DATABASE.md) | Diseño de Cloud Firestore |
 | [FIREBASE_SETUP.md](FIREBASE_SETUP.md) | Configuración de Firebase (desarrollo y producción) |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | Ramas, revisión y publicación |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Publicación en GitHub Pages |
 | [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) | Respaldos y recuperación |
 | [CHANGELOG.md](CHANGELOG.md) | Registro de cambios |
 

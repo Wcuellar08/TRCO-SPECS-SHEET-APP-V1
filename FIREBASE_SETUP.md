@@ -1,111 +1,70 @@
 # FIREBASE_SETUP — Configuración de Firebase
 
-**Estado:** Fase 3. El código ya está preparado.
+**Decisiones de TRCO (2026-12-08):**
+- La app se publica en **GitHub Pages** (sin servidor).
+- Se usa el **plan gratuito de Firebase (Spark)**, sin tarjeta.
+- Un solo proyecto real por ahora. Las pruebas se hacen en la computadora con **Firebase Emulator Suite**, que nunca toca datos reales.
 
-> **Decisión de TRCO (2026-12-08):** por ahora todo se desarrolla **en local con Firebase Emulator Suite** (sin proyectos en la nube y sin costo). Los proyectos de Firebase se crearán más adelante.
->
-> **Plan gratuito (Spark) — límites a considerar cuando se cree el proyecto real:** el plan Spark incluye Authentication y Cloud Firestore, pero **no** incluye Cloud Storage (desde febrero de 2026), Firebase App Hosting ni Cloud Functions; esos requieren el plan Blaze (pago por uso, con capa gratuita). Antes de publicar se decidirá cómo guardar imágenes y dónde alojar la app. Los emuladores sí incluyen todo, así que el desarrollo local no se ve afectado.
+> **Límite del plan gratuito:** incluye Authentication y Cloud Firestore, pero **no** Cloud Storage (desde febrero de 2026), Cloud Functions ni App Hosting. Por eso, por ahora, no se pueden subir fotos. Se decidirá cuando lleguemos a la Biblioteca de prendas.
 
 ---
 
-## 1. Dos proyectos independientes
+## 1. Crear el proyecto (una sola vez)
 
-| Entorno | ID sugerido del proyecto | Rama de GitHub | Uso |
-|---|---|---|---|
-| Desarrollo | `trco-spec-manager-dev` | `development` | Pruebas y datos de demostración |
-| Producción | `trco-spec-manager-prod` | `main` | Datos reales y usuarios autorizados |
-| Emuladores (local) | `demo-trco-spec-manager` | — | Pruebas en la computadora, sin internet ni datos reales |
-
-> Si Firebase dice que el ID ya existe, te dará uno con terminación distinta (p. ej. `trco-spec-manager-dev-1a2b3`). Anota el ID final: se actualiza en `.firebaserc` y en `apphosting.*.yaml`.
-
-**Nunca** se copian datos reales a desarrollo ni datos de prueba a producción.
-
-## 2. Pasos en la consola (hacer dos veces: primero desarrollo, después producción)
-
-### Paso 1 — Crear el proyecto
 1. Entra a https://console.firebase.google.com con la cuenta de TRCO.
-2. Pulsa **Crear un proyecto** / **Create a project**.
-3. Nombre: `TRCO Spec Manager DEV` (o `PROD`). Revisa el ID debajo del nombre.
-4. **Google Analytics:** desactívalo (no se necesita).
-5. Pulsa **Crear proyecto**.
+2. **Crear un proyecto** → nombre `TRCO Spec Manager` → **desactiva Google Analytics** → Crear.
+3. En la página del proyecto pulsa **`</>`** (Web) → apodo `trco-spec-manager-web` → **no** marques Firebase Hosting → Registrar.
+4. Copia los 6 valores de `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`). **No son secretos**: identifican el proyecto. Se guardan en GitHub como *Variables* de Actions.
 
-### Paso 2 — Plan (decisión pendiente; ver nota al inicio)
-1. En el menú de abajo a la izquierda pulsa **Spark → Actualizar** y elige **Blaze** (pago por uso).
-   Es necesario para App Hosting y Cloud Functions. Tiene una capa gratuita amplia; una app privada con pocos usuarios normalmente cuesta muy poco o nada.
-2. Al activar Blaze, crea una **alerta de presupuesto** (por ejemplo 10 USD al mes). La alerta avisa por correo; no detiene el servicio.
+## 2. Authentication
 
-### Paso 3 — Registrar la App web
-1. En la página principal del proyecto pulsa el icono **`</>`** (Web).
-2. Apodo: `trco-spec-manager-web`. **No** marques "Firebase Hosting" (usaremos App Hosting).
-3. Firebase mostrará un bloque `firebaseConfig` con `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId` y `appId`.
-4. **Copia esos 6 valores** y envíalos. No son secretos (identifican el proyecto); aun así no los publiques.
+1. **Compilación / Build → Authentication → Comenzar**.
+2. **Método de acceso:** activa **Correo electrónico/contraseña**.
+3. **Configuración → Acciones del usuario:** **desmarca "Habilitar creación (registro)"**. Así nadie puede crearse una cuenta solo.
+4. **Configuración → Dominios autorizados → Agregar dominio:** `wcuellar08.github.io`. Sin esto, el inicio de sesión no funciona desde el link.
 
-### Paso 4 — Authentication
-1. Menú **Compilación / Build → Authentication → Comenzar**.
-2. Pestaña **Método de acceso**: activa **Correo electrónico/contraseña** (sin "vínculo de correo").
-3. Pestaña **Configuración → Acciones del usuario**: **desmarca "Habilitar creación (registro)"**. Así nadie puede registrarse solo.
+## 3. Cloud Firestore
 
-### Paso 5 — Cloud Firestore
-1. **Build → Firestore Database → Crear base de datos**.
-2. Ubicación: **`us-central1`** (o la más cercana disponible en EE. UU.). *No se puede cambiar después.*
-3. Modo: **producción** (reglas cerradas). Las reglas reales se publican desde el repositorio.
+1. **Build → Firestore Database → Crear base de datos** → ubicación `us-central1` (no se puede cambiar después) → modo **producción**.
+2. Pestaña **Reglas:** borra todo, pega el contenido de [`firestore.rules`](firestore.rules) y pulsa **Publicar**.
+   **Estas reglas son la seguridad de la app.** Cada vez que cambien en GitHub hay que volver a publicarlas (se avisará en el CHANGELOG).
+3. Pestaña **Índices:** se crean solos cuando la app los pida (Firebase muestra un enlace en el error). La lista está en `firestore.indexes.json`.
 
-### Paso 6 — Storage
-1. **Build → Storage → Comenzar**.
-2. Misma ubicación que Firestore. Modo **producción**.
+## 4. Primer Administrador (una sola vez)
 
-### Paso 7 — App Check (se termina en la Fase 4)
-1. **Build → App Check → Comenzar**, registrar la App web con **reCAPTCHA Enterprise**.
-2. Copiar la **clave del sitio** (*site key*) y enviarla.
-3. En desarrollo se registra un **token de depuración** para poder probar desde la computadora.
-4. **No** activar "Aplicar / Enforce" hasta que la app funcione con App Check (Fase 4); si se activa antes, bloquea la app.
+1. **Authentication → Usuarios → Agregar usuario:** tu correo real y una contraseña segura.
+2. **Firestore → Iniciar colección:** ID `users`.
+   - ID del documento: **tu correo en minúsculas** (p. ej. `william@ejemplo.com`).
+   - Campos: `email` (string, el mismo correo), `displayName` (string, tu nombre), `role` (string, `admin`), `active` (boolean, `true`), `locale` (string, `es`).
+3. Abre el link de la app, entra con tu correo y contraseña, y **verifica tu correo** con el enlace que te llega.
 
-## 3. Qué hace el código con esos valores
+## 5. Dar acceso a otra persona
 
-| Archivo | Para qué |
-|---|---|
-| `.env.local` (no se sube) | Configuración de **desarrollo** en tu computadora. Se crea copiando `.env.example`. |
-| `apphosting.yaml` | Configuración común de App Hosting (servidores, memoria). |
-| `apphosting.development.yaml` | Valores públicos del proyecto de desarrollo. |
-| `apphosting.production.yaml` | Valores públicos del proyecto de producción. |
-| `.firebaserc` | Alias `dev` y `prod` para la herramienta `firebase`. |
-| `firebase.json` | Reglas, índices y puertos de los emuladores. |
-| `src/lib/firebase/config.ts` | Lee y valida las variables. Prohíbe emuladores en producción. |
-| `src/lib/firebase/client.ts` | Firebase en el navegador (Auth, Firestore, Storage, App Check). |
-| `src/lib/firebase/admin.ts` | Firebase Admin SDK, **solo servidor**. |
+1. En la app: **Usuarios → Dar acceso**: nombre, correo y rol.
+2. En Firebase: **Authentication → Agregar usuario** con ese mismo correo y una contraseña temporal.
+3. La persona entra, verifica su correo y puede cambiar su contraseña con "¿Olvidaste tu contraseña?".
 
-## 4. Credenciales: reglas de oro
+## 6. Cómo funciona la seguridad sin servidor
 
-- La configuración web (`NEXT_PUBLIC_FIREBASE_*`) **no es secreta**, pero se separa por entorno.
-- El **Admin SDK no usa archivos de clave**. En App Hosting usa automáticamente la cuenta de servicio del servidor; en la computadora usa los emuladores o `gcloud auth application-default login`.
-- **Nunca** descargues una "clave privada de cuenta de servicio" (archivo JSON) ni la pegues en el chat o en GitHub. `.gitignore` bloquea estos archivos por si acaso.
-- Los secretos que se necesiten en el futuro van en **Cloud Secret Manager** y se referencian con `secret:` en `apphosting.*.yaml`.
+- El rol de cada persona está en `users/{correo}`. Las **Security Rules** lo leen en **cada** lectura o escritura; ocultar botones en la app es solo comodidad.
+- Solo cuentan los correos **verificados**; así nadie puede hacerse pasar por un correo que no es suyo.
+- Solo el Administrador puede dar accesos o cambiar roles, y **nadie puede cambiar su propio rol ni desactivarse** (siempre queda al menos un Administrador).
+- Desactivar a alguien le quita el acceso a los datos **de inmediato**.
+- Las reglas se prueban automáticamente con los emuladores: `npm run test:rules`.
 
-## 5. Firebase Emulator Suite (pruebas locales)
+## 7. Firebase Emulator Suite (pruebas en la computadora)
 
-Requisitos: Node.js 22 y **Java 21**.
+Requisitos: Node.js 22 y Java 21.
 
 ```bash
-npm run emulators     # inicia Auth, Firestore y Storage locales. Panel en http://localhost:4000
-npm run test:rules    # prueba las Security Rules contra los emuladores
+npm run local        # emuladores + usuarios de prueba + app en http://localhost:3000
+npm run test:rules   # prueba las Security Rules
 ```
 
-Con `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true` en `.env.local`, la app usa el proyecto ficticio `demo-trco-spec-manager`: todo queda en la computadora.
+El proyecto de los emuladores se llama `demo-trco-spec-manager`: el prefijo `demo-` garantiza que nunca se conecta a servicios reales.
 
-## 6. Publicar reglas e índices (cuando existan los proyectos)
+## 8. Credenciales
 
-```bash
-npx firebase login
-npx firebase deploy --only firestore,storage --project dev
-# Producción solo con aprobación:
-npx firebase deploy --only firestore,storage --project prod
-```
-
-## 7. Pendiente
-
-- [ ] Crear proyecto de desarrollo y copiar su configuración.
-- [ ] Crear proyecto de producción y copiar su configuración.
-- [ ] Actualizar IDs en `.firebaserc` y valores `PENDIENTE` en `apphosting.*.yaml`.
-- [ ] Publicar reglas e índices en desarrollo.
-- [ ] App Check (Fase 4).
-- [ ] Backends de App Hosting conectados a GitHub (Fase 12).
+- No se usa ninguna clave privada ni cuenta de servicio en la app.
+- `.gitignore` bloquea archivos `.env.local` y cuentas de servicio por si acaso.
+- El repositorio es **público**: nunca subir contraseñas reales.

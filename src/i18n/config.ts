@@ -2,9 +2,9 @@
  * Configuración de idiomas de TRCO Spec Manager.
  *
  * Decisión técnica: el idioma vive en la URL (/es/..., /en/...).
- * Así cada página se puede prerenderizar por idioma, los enlaces compartidos
- * conservan el idioma y el selector solo necesita cambiar el primer segmento.
- * La preferencia también se guarda en una cookie para recordarla.
+ * Así cada página se genera por idioma, los enlaces compartidos conservan
+ * el idioma y el selector solo necesita cambiar el primer segmento.
+ * La preferencia también se guarda en el navegador (localStorage) para recordarla.
  */
 export const locales = ["es", "en"] as const;
 export type Locale = (typeof locales)[number];
@@ -12,8 +12,8 @@ export type Locale = (typeof locales)[number];
 /** Español es el idioma principal de TRCO. */
 export const defaultLocale: Locale = "es";
 
-/** Nombre de la cookie donde se recuerda el idioma elegido. */
-export const LOCALE_COOKIE = "trco_locale";
+/** Clave de localStorage donde se recuerda el idioma elegido. */
+export const LOCALE_STORAGE_KEY = "trco_locale";
 
 export function isLocale(value: string | undefined | null): value is Locale {
   return !!value && (locales as readonly string[]).includes(value);
@@ -21,13 +21,13 @@ export function isLocale(value: string | undefined | null): value is Locale {
 
 /**
  * Elige el idioma para una visita sin idioma en la URL.
- * Prioridad: 1) cookie guardada, 2) idioma del navegador, 3) español.
+ * Prioridad: 1) idioma guardado, 2) idioma del navegador, 3) español.
  */
 export function resolveLocale(
-  cookieValue: string | undefined | null,
+  savedValue: string | undefined | null,
   acceptLanguage: string | undefined | null,
 ): Locale {
-  if (isLocale(cookieValue)) return cookieValue;
+  if (isLocale(savedValue)) return savedValue;
 
   if (acceptLanguage) {
     const preferred = acceptLanguage
@@ -56,4 +56,10 @@ export function switchLocaleInPath(pathname: string, target: Locale): string {
     return segments.join("/") || `/${target}`;
   }
   return `/${target}${pathname === "/" ? "" : pathname}`;
+}
+
+/** Ruta sin el idioma: "/es/admin/users/" -> "/admin/users/". */
+export function stripLocale(pathname: string): string {
+  const segments = pathname.split("/");
+  return isLocale(segments[1]) ? `/${segments.slice(2).join("/")}` : pathname;
 }

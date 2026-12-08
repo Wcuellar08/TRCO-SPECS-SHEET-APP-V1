@@ -3,7 +3,7 @@
  *
  * Cada entorno (desarrollo / producción) tiene sus propios valores:
  *  - Local: archivo .env.local (no se sube a GitHub).
- *  - Firebase App Hosting: apphosting.yaml + apphosting.<entorno>.yaml.
+ *  - GitHub Pages: variables de GitHub Actions (ver DEPLOYMENT.md).
  *
  * Estos valores identifican el proyecto de Firebase; NO son secretos.
  * La seguridad real la dan Authentication, Security Rules y App Check.

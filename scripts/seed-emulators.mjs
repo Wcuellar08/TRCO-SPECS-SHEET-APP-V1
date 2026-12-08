@@ -32,10 +32,10 @@ for (const u of USERS) {
   try {
     uid = (await auth.getUserByEmail(u.email)).uid;
   } catch {
-    uid = (await auth.createUser({ email: u.email, password: u.password, displayName: u.displayName })).uid;
+    uid = (await auth.createUser({ email: u.email, password: u.password, displayName: u.displayName, emailVerified: true })).uid;
   }
-  await auth.setCustomUserClaims(uid, { role: u.role });
-  await db.collection("users").doc(uid).set(
+  // El acceso se guarda con el correo como ID (ver firestore.rules).
+  await db.collection("users").doc(u.email).set(
     {
       email: u.email,
       displayName: u.displayName,
@@ -46,9 +46,10 @@ for (const u of USERS) {
       createdBy: "seed",
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: "seed",
+
     },
     { merge: true },
   );
-  console.log(`✔ ${u.role.padEnd(6)} ${u.email}  /  ${u.password}`);
+  console.log(`✔ ${u.role.padEnd(6)} ${u.email}  /  ${u.password}  (uid ${uid})`);
 }
 console.log("Usuarios de prueba listos / Test users ready.");

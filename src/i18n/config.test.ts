@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultLocale, isLocale, resolveLocale, switchLocaleInPath } from "./config";
+import { defaultLocale, isLocale, resolveLocale, stripLocale, switchLocaleInPath } from "./config";
 
 describe("isLocale", () => {
   it("acepta solo los idiomas soportados", () => {
@@ -18,11 +18,11 @@ describe("resolveLocale", () => {
     expect(resolveLocale(undefined, "fr-FR,de;q=0.8")).toBe("es");
   });
 
-  it("respeta la cookie antes que el navegador", () => {
+  it("respeta el idioma guardado antes que el navegador", () => {
     expect(resolveLocale("en", "es-MX,es;q=0.9")).toBe("en");
   });
 
-  it("ignora una cookie inválida", () => {
+  it("ignora un valor guardado inválido", () => {
     expect(resolveLocale("xx", "en-US")).toBe("en");
   });
 
@@ -41,5 +41,13 @@ describe("switchLocaleInPath", () => {
   it("agrega el idioma si falta", () => {
     expect(switchLocaleInPath("/", "en")).toBe("/en");
     expect(switchLocaleInPath("/prendas", "es")).toBe("/es/prendas");
+  });
+});
+
+describe("stripLocale", () => {
+  it("quita el idioma de la ruta", () => {
+    expect(stripLocale("/es/admin/users/")).toBe("/admin/users/");
+    expect(stripLocale("/en")).toBe("/");
+    expect(stripLocale("/otra")).toBe("/otra");
   });
 });
