@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "title": "TRCO Spec Manager",
+    "description": "Private garment tech-pack system for TRCO — THE Raqoon Company."
+  },
+  "header": {
+    "brand": "TRCO Spec Manager",
+    "language": "Language"
+  },
+  "home": {
+    "eyebrow": "TRCO — THE Raqoon Company",
+    "title": "Garment spec sheets, all in one place",
+    "subtitle": "Keep size-by-size measurements, artworks and production specs for every garment, with version history and factory-ready PDFs.",
+    "statusTitle": "Project status",
+    "statusBody": "Phase 1 of 12: project setup. The sections below will be enabled phase by phase.",
+    "comingSoon": "Coming soon",
+    "modulesTitle": "Modules",
+    "modules": {
+      "garments": { "title": "Garment library", "body": "Catalog of garments with their variants, colors and photos." },
+      "artworks": { "title": "Artwork library", "body": "PNG artworks with their placements and dimensions." },
+      "templates": { "title": "Measurement templates", "body": "Reusable points of measure per garment type." },
+      "specSheets": { "title": "Spec Sheets", "body": "Complete tech packs with measurements per size." },
+      "production": { "title": "Production & QC", "body": "Production notes and quality control checks." },
+      "pdf": { "title": "PDF", "body": "Export each sheet to PDF to send to the factory." }
+    }
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you are looking for does not exist.",
+    "backHome": "Back to home"
+  },
+  "footer": {
+    "rights": "TRCO — THE Raqoon Company. Private use."
+  }
+}

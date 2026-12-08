@@ -1,0 +1,96 @@
+# ARCHITECTURE — Arquitectura técnica
+
+Este documento explica **cómo está construida** TRCO Spec Manager y **por qué** se tomaron las decisiones principales.
+
+## 1. Visión general
+
+```
+Navegador (iPhone / computadora)
+        │
+        ▼
+Next.js (App Router) en Firebase App Hosting
+  ├─ Páginas y componentes React (servidor + cliente)
+  ├─ Proxy: idioma y, más adelante, verificación de sesión
+  └─ Acciones de servidor: validan permisos y usan Firebase Admin SDK
+        │
+        ▼
+Firebase
+  ├─ Authentication   → usuarios y sesiones
+  ├─ Cloud Firestore  → datos (prendas, fichas, medidas, versiones…)
+  ├─ Storage          → imágenes PNG/JPG y PDF (privados)
+  ├─ Security Rules   → segunda barrera de permisos
+  ├─ App Check        → bloquea clientes no autorizados
+  └─ Cloud Functions  → tareas seguras (miniaturas, PDF, registros)
+```
+
+## 2. Tecnologías
+
+| Capa | Tecnología | Motivo |
+|---|---|---|
+| Framework | **Next.js 16** (App Router) | Renderizado en servidor, acciones de servidor seguras, soporte oficial en Firebase App Hosting. |
+| UI | **React 19**, **TypeScript** estricto | Componentes tipados; menos errores con medidas y datos. |
+| Estilos | **Tailwind CSS 4** | Estilos rápidos y consistentes. |
+| Componentes | **shadcn/ui** (Radix UI) | Componentes accesibles que viven dentro del repo y se pueden adaptar. |
+| Iconos | **Lucide Icons** (`lucide-react`) | Set de iconos limpio y consistente. |
+| Tipografía | **General Sans** | Tipografía oficial pedida por TRCO (ver `public/fonts/README.md`). |
+| Pruebas | **Vitest** | Pruebas unitarias rápidas. |
+| Backend | **Firebase** | Infraestructura principal definida por TRCO. No se usa Supabase ni PostgreSQL. |
+
+## 3. Estructura de carpetas
+
+```
+src/
+  app/
+    [lang]/            Rutas de la app por idioma (/es, /en)
+      layout.tsx       Layout raíz: <html lang>, metadatos, estilos
+      page.tsx         Inicio
+      not-found.tsx    Página 404 bilingüe
+    globals.css        Tema (colores, tipografía) de Tailwind + shadcn/ui
+  components/
+    ui/                Componentes de shadcn/ui (button, card, badge, dropdown-menu)
+    language-switcher.tsx
+  i18n/
+    config.ts          Idiomas soportados y cómo se elige el idioma
+    get-dictionary.ts  Carga de textos (solo servidor)
+    dictionaries/      es.json y en.json
+  lib/
+    errors.ts          Errores con mensaje en español e inglés
+    utils.ts           Utilidad `cn` para clases
+  proxy.ts             Redirección de idioma (antes llamado "middleware")
+public/fonts/          Archivos de General Sans
+```
+
+## 4. Decisiones técnicas (Fase 1)
+
+### 4.1 Idioma en la URL (`/es`, `/en`)
+- **Qué:** cada página existe en `/es/...` y `/en/...`. Si alguien entra a `/`, el proxy lo envía al idioma guardado en la cookie `trco_locale`, al idioma del navegador o a español.
+- **Por qué:** permite prerenderizar cada idioma (más rápido), los enlaces compartidos conservan el idioma, y no requiere bibliotecas adicionales.
+- **Textos:** viven en `src/i18n/dictionaries/*.json`. Una prueba automática verifica que español e inglés tengan exactamente las mismas claves.
+
+### 4.2 Errores bilingües
+- `src/lib/errors.ts` define cada error con un **código** estable y su texto en **español e inglés**. Los registros guardan ambos idiomas; la interfaz muestra el idioma activo.
+
+### 4.3 Cache Components
+- Next.js 16 trae activado `cacheComponents`: las partes estáticas se sirven de inmediato y lo dinámico (datos del usuario) llega después. Se mantiene activado.
+
+### 4.4 Sin exportación estática
+- No se usa `output: "export"` ni GitHub Pages. La app necesita servidor para validar sesiones y permisos; se publica en **Firebase App Hosting**.
+
+### 4.5 Cabeceras de seguridad
+- `next.config.ts` añade `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` y `Permissions-Policy`, y oculta la cabecera `X-Powered-By`.
+- La app indica a los buscadores que **no** la indexen (`robots: noindex`).
+
+### 4.6 shadcn/ui instalado manualmente
+- El instalador automático de shadcn/ui no pudo conectarse a su registro desde el entorno de desarrollo, así que los componentes se copiaron desde el código fuente oficial de shadcn/ui (estilo *new-york-v4*) y se configuró `components.json`. El resultado es el mismo; en el futuro se puede usar `npx shadcn add <componente>` normalmente.
+
+## 5. Seguridad (plan por capas)
+
+1. **Interfaz:** oculta acciones no permitidas (solo comodidad, no seguridad).
+2. **Servidor (Next.js):** cada acción verifica sesión y rol antes de leer o escribir.
+3. **Firebase Security Rules:** aunque alguien salte la app, Firestore y Storage rechazan lo no permitido.
+4. **App Check:** solo la app oficial puede hablar con Firebase.
+5. **Registro de actividades:** escrito solo desde el servidor.
+
+## 6. Flujo de ramas
+
+`feature/*` → Pull Request → `development` (pruebas) → Pull Request aprobado → `main` (producción). Ver `DEPLOYMENT.md`.
