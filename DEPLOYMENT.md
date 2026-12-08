@@ -19,18 +19,7 @@ También se puede publicar manualmente: **Actions → Publicar en GitHub Pages �
 
 ## 2. Configuración de Firebase para la publicación
 
-En GitHub: **Settings → Secrets and variables → Actions → Variables**:
-
-| Variable | Valor |
-|---|---|
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | `apiKey` |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `projectId` |
-| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | `storageBucket` |
-| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
-| `NEXT_PUBLIC_FIREBASE_APP_ID` | `appId` |
-
-Mientras falten, el link abre pero la pantalla de inicio de sesión dice que Firebase no está configurado.
+Los 6 valores públicos de Firebase (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`) están en **`.env.production`**. No son secretos: cualquier app web de Firebase los muestra en el navegador. Mientras estén vacíos, el link abre pero la pantalla de inicio de sesión dice que Firebase no está configurado.
 
 **Importante:** las **Security Rules no se publican con GitHub Pages**. Cuando `firestore.rules` cambie, hay que pegarlas en la consola de Firebase (ver `FIREBASE_SETUP.md` §3).
 

@@ -14,7 +14,7 @@
 1. Entra a https://console.firebase.google.com con la cuenta de TRCO.
 2. **Crear un proyecto** → nombre `TRCO Spec Manager` → **desactiva Google Analytics** → Crear.
 3. En la página del proyecto pulsa **`</>`** (Web) → apodo `trco-spec-manager-web` → **no** marques Firebase Hosting → Registrar.
-4. Copia los 6 valores de `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`). **No son secretos**: identifican el proyecto. Se guardan en GitHub como *Variables* de Actions.
+4. Copia los 6 valores de `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`). **No son secretos**: identifican el proyecto. Se guardan en `.env.production`.
 
 ## 2. Authentication
 
