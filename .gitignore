@@ -48,3 +48,5 @@ firestore-debug.log*
 ui-debug.log*
 *-firebase-adminsdk-*.json
 service-account*.json
+# Firebase Emulator Suite (datos exportados localmente)
+/emulator-data/

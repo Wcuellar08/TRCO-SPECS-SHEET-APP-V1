@@ -163,8 +163,8 @@ specSheets/{specSheetId}/pdf/v0003-es.pdf                                ← PDF
 
 En Firestore se guarda la **ruta** del archivo, nunca un enlace público.
 
-## 7. Reglas de seguridad (borrador)
+## 7. Reglas de seguridad
 
 - `firestore.rules`: lectura para usuarios con rol; `activityLogs` solo Administrador; **todas las escrituras bloqueadas** (las hace el servidor).
 - `storage.rules`: archivos privados; Editor y Administrador pueden **subir** fotos (PNG/JPG, máx. 20 MB) y diseños (solo PNG, máx. 50 MB); nadie reemplaza ni borra originales desde el navegador; miniaturas y PDF solo desde el servidor.
-- **Estado:** escritas pero **aún no probadas**. Se prueban con Firebase Emulator Suite en la Fase 4.
+- **Estado:** probadas con Firebase Emulator Suite (15 pruebas en `tests/rules/`, se ejecutan con `npm run test:rules`). Se revisarán otra vez en la Fase 4 junto con el inicio de sesión real.

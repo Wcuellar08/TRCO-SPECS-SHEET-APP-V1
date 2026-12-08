@@ -1,0 +1,13 @@
+# Configuración común de Firebase App Hosting (desarrollo y producción).
+# Cada entorno sobrescribe valores en apphosting.<entorno>.yaml.
+# El "Environment name" se elige en la consola de Firebase:
+#   App Hosting > backend > Settings > Environment  ("development" o "production").
+# Aquí NUNCA van secretos: los secretos se guardan en Cloud Secret Manager
+# y se referencian con `secret:`.
+
+runConfig:
+  minInstances: 0   # sin visitas no hay servidores encendidos (ahorra costo)
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512

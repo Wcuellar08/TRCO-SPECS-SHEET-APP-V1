@@ -4,6 +4,20 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Fase 3 — Configuración de Firebase (2026-12-08)
+
+#### Añadido
+- Firebase JS SDK, Firebase Admin SDK, firebase-tools y @firebase/rules-unit-testing.
+- `src/lib/firebase/`: lectura y validación de variables por entorno, cliente del navegador (Auth, Firestore, Storage, App Check con reCAPTCHA Enterprise) y Admin SDK solo en servidor.
+- `firebase.json`, `.firebaserc` (alias `dev` / `prod`) y Firebase Emulator Suite (Auth, Firestore, Storage) con proyecto `demo-trco-spec-manager`.
+- `apphosting.yaml`, `apphosting.development.yaml` y `apphosting.production.yaml`.
+- 15 pruebas de Security Rules con emuladores (`npm run test:rules`), también en CI.
+- Guía paso a paso en `FIREBASE_SETUP.md`.
+- Error bilingüe `FIREBASE_NOT_CONFIGURED`.
+
+#### Seguridad
+- `@grpc/grpc-js` forzado a ≥1.14.7: 0 vulnerabilidades en dependencias de producción.
+
 ### Fase 2 — Diseño de la base de datos (2026-12-08)
 
 #### Añadido

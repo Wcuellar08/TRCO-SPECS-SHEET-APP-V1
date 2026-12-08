@@ -34,6 +34,10 @@ export const ERROR_MESSAGES = {
     es: "Tipo de archivo no permitido.",
     en: "File type not allowed.",
   },
+  FIREBASE_NOT_CONFIGURED: {
+    es: "Firebase no está configurado para este entorno.",
+    en: "Firebase is not configured for this environment.",
+  },
   NETWORK: {
     es: "No hay conexión con el servidor.",
     en: "Cannot reach the server.",

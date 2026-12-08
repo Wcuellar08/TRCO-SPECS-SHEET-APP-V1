@@ -2,7 +2,7 @@ rules_version = '2';
 
 // =====================================================================
 // TRCO Spec Manager — Reglas de Firebase Storage
-// ESTADO: BORRADOR (Fase 2). Se prueban con Firebase Emulator Suite en la Fase 4.
+// ESTADO: probadas con Firebase Emulator Suite (tests/rules, npm run test:rules).
 //
 //  - Todos los archivos son privados: se requiere sesión con rol válido para leerlos.
 //  - Administrador y Editor pueden subir fotos de prendas (PNG/JPG) y diseños (solo PNG).

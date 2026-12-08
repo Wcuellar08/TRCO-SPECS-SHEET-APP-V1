@@ -2,7 +2,7 @@ rules_version = '2';
 
 // =====================================================================
 // TRCO Spec Manager — Reglas de Cloud Firestore
-// ESTADO: BORRADOR (Fase 2). Se prueban con Firebase Emulator Suite en la Fase 4.
+// ESTADO: probadas con Firebase Emulator Suite (tests/rules, npm run test:rules).
 //
 // Decisiones:
 //  1. El rol viene de un "custom claim" del token (request.auth.token.role),

@@ -9,8 +9,8 @@ Sistema privado para crear y guardar las **fichas técnicas (Spec Sheets)** de l
 | Fase | Nombre | Estado |
 |---|---|---|
 | 1 | Preparación del proyecto | ✅ Terminada |
-| 2 | Diseño de la base de datos | ✅ Lista para revisión |
-| 3 | Configuración de Firebase | ⏳ Pendiente |
+| 2 | Diseño de la base de datos | ✅ Terminada |
+| 3 | Configuración de Firebase | 🟡 Código listo; faltan los proyectos en la consola |
 | 4 | Autenticación y permisos | ⏳ Pendiente |
 | 5 | Biblioteca de prendas | ⏳ Pendiente |
 | 6 | Biblioteca de diseños | ⏳ Pendiente |
@@ -42,6 +42,8 @@ Otros comandos:
 | `npm run lint` | Revisa errores comunes en el código |
 | `npm run typecheck` | Revisa los tipos de TypeScript |
 | `npm test` | Ejecuta las pruebas automáticas |
+| `npm run emulators` | Inicia Firebase Emulator Suite (requiere Java 21) |
+| `npm run test:rules` | Prueba las Security Rules con los emuladores |
 | `npm run build` | Compila la app como en producción |
 | `npm run check` | Todo lo anterior junto |
 

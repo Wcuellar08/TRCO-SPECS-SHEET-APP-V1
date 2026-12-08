@@ -56,6 +56,7 @@ src/
     dictionaries/      es.json y en.json
   lib/
     domain/            Modelo de datos: tallas, medidas (mm), esquemas Zod, rutas
+    firebase/          config.ts (variables), client.ts (navegador), admin.ts (solo servidor)
     errors.ts          Errores con mensaje en español e inglés
     utils.ts           Utilidad `cn` para clases
   proxy.ts             Redirección de idioma (antes llamado "middleware")
@@ -63,6 +64,10 @@ public/fonts/          Archivos de General Sans
 firestore.rules        Reglas de Firestore (borrador)
 storage.rules          Reglas de Storage (borrador)
 firestore.indexes.json Índices de Firestore
+firebase.json          Reglas, índices y emuladores
+.firebaserc            Alias de proyectos: dev, prod
+apphosting*.yaml       Configuración de App Hosting por entorno
+tests/rules/           Pruebas de Security Rules (emuladores)
 ```
 
 ## 4. Decisiones técnicas (Fase 1)
@@ -91,6 +96,14 @@ firestore.indexes.json Índices de Firestore
 ## 4b. Decisiones técnicas (Fase 2)
 
 Ver `DATABASE.md` §2: medidas en milímetros enteros, una ficha por color (ID = variante), copias en lugar de enlaces, versiones inmutables, escrituras solo desde el servidor y rol como *custom claim*.
+
+## 4c. Decisiones técnicas (Fase 3)
+
+- **Sin archivos de clave.** El Admin SDK usa las credenciales automáticas de App Hosting; en local, los emuladores.
+- **Emuladores con proyecto `demo-`.** Firebase garantiza que un proyecto `demo-*` nunca se conecta a servicios reales.
+- **Protección contra mezclar entornos.** `config.ts` lanza un error si se intenta usar emuladores con `NEXT_PUBLIC_APP_ENV=production`.
+- **Variables por entorno** en `apphosting.development.yaml` y `apphosting.production.yaml`; el backend elige el archivo por su *Environment name*.
+- **Dependencia `@grpc/grpc-js` forzada a ≥1.14.7** (`overrides` en `package.json`) para corregir una vulnerabilidad conocida en una dependencia interna de Firebase.
 
 ## 5. Seguridad (plan por capas)
 
