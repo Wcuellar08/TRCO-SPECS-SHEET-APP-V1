@@ -60,6 +60,11 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
               <span className="sm:hidden">TRCO</span>
               <span className="hidden sm:inline">{t.header.brand}</span>
             </Link>
+            {can(profile.role, "catalog.read") && (
+              <Link href={`/${lang}/garments/`} className="text-muted-foreground hover:text-foreground">
+                {t.nav.garments}
+              </Link>
+            )}
             {can(profile.role, "users.manage") && (
               <Link href={`/${lang}/admin/users/`} className="text-muted-foreground hover:text-foreground">
                 {t.nav.users}

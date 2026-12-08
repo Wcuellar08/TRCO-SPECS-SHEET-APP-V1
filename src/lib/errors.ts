@@ -50,6 +50,22 @@ export const ERROR_MESSAGES = {
     es: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     en: "Too many attempts. Wait a few minutes and try again.",
   },
+  CODE_TAKEN: {
+    es: "Ese código ya existe. Usa otro.",
+    en: "That code already exists. Use another one.",
+  },
+  HAS_VARIANTS: {
+    es: "Primero elimina los colores de esta prenda.",
+    en: "Delete this garment's colors first.",
+  },
+  HAS_PHOTOS: {
+    es: "Primero elimina las fotos de este color.",
+    en: "Delete this color's photos first.",
+  },
+  IMAGE_INVALID: {
+    es: "Solo se aceptan fotos PNG, JPG o JPEG de hasta 25 MB.",
+    en: "Only PNG, JPG or JPEG photos up to 25 MB are allowed.",
+  },
   USERNAME_TAKEN: {
     es: "Ese nombre de usuario ya existe.",
     en: "That username already exists.",

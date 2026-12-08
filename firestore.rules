@@ -160,16 +160,89 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ---------- Auditoría ----------
+    // Quién y cuándo: siempre el usuario de la sesión y la hora del servidor.
+    function auditOnCreate(d) {
+      return d.createdBy == myUsername() && d.updatedBy == myUsername()
+        && d.createdAt == request.time && d.updatedAt == request.time;
+    }
+    function auditOnUpdate(d) {
+      return d.createdBy == resource.data.createdBy && d.createdAt == resource.data.createdAt
+        && d.updatedBy == myUsername() && d.updatedAt == request.time;
+    }
+    function textMax(d, field, max) {
+      return !(field in d) || (d[field] is string && d[field].size() <= max);
+    }
+    function validCode(c) {
+      return c is string && c.matches('^[A-Z0-9][A-Z0-9-]{1,29}$');
+    }
+    function statusOk(d) {
+      return d.status in ['draft', 'active', 'discontinued'];
+    }
+
     // ---------- Catálogo ----------
-    // (La validación detallada de campos se agrega en las fases de cada módulo.)
+    // Prenda base. ID = código (único, no cambia).
+    function validGarment(d, id) {
+      return d.keys().hasOnly(['code', 'name', 'category', 'sizeSystem', 'sizes', 'season', 'collection',
+                               'description', 'fabric', 'weightGsm', 'supplier', 'status', 'coverThumb',
+                               'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && d.code == id && validCode(id)
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.category in ['tshirt', 'long_sleeve', 'tank_top', 'polo', 'shirt', 'hoodie', 'crewneck', 'jacket',
+                          'joggers', 'shorts', 'pants', 'jeans', 'cap', 'accessory', 'other']
+        && d.sizeSystem in ['letter', 'numeric', 'one_size']
+        && d.sizes is list && d.sizes.size() >= 1 && d.sizes.size() <= 25
+        && statusOk(d)
+        && textMax(d, 'season', 60) && textMax(d, 'collection', 60) && textMax(d, 'description', 2000)
+        && textMax(d, 'fabric', 300) && textMax(d, 'supplier', 120)
+        && (!('weightGsm' in d) || d.weightGsm == null || (d.weightGsm is int && d.weightGsm > 0 && d.weightGsm <= 2000))
+        && (!('coverThumb' in d) || d.coverThumb == null || (d.coverThumb is bytes && d.coverThumb.size() <= 60000));
+    }
     match /garments/{id} {
       allow read: if canRead();
-      allow create, update: if canEdit();
+      allow create: if canEdit() && validGarment(request.resource.data, id) && auditOnCreate(request.resource.data);
+      allow update: if canEdit() && validGarment(request.resource.data, id) && auditOnUpdate(request.resource.data);
       allow delete: if isAdmin();
+    }
+
+    // Variante = un color de la prenda. ID = SKU (único, no cambia; también es el ID de su ficha técnica).
+    function validVariant(d, id) {
+      return d.keys().hasOnly(['garmentCode', 'sku', 'colorName', 'colorHex', 'pantone', 'status',
+                               'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && d.sku == id && validCode(id)
+        && validCode(d.garmentCode)
+        && exists(/databases/$(database)/documents/garments/$(d.garmentCode))
+        && d.colorName is string && d.colorName.size() > 0 && d.colorName.size() <= 60
+        && (!('colorHex' in d) || d.colorHex == null || (d.colorHex is string && d.colorHex.matches('^#[0-9A-Fa-f]{6}$')))
+        && textMax(d, 'pantone', 30)
+        && statusOk(d);
     }
     match /garmentVariants/{id} {
       allow read: if canRead();
-      allow create, update: if canEdit();
+      allow create: if canEdit() && validVariant(request.resource.data, id) && auditOnCreate(request.resource.data);
+      allow update: if canEdit() && validVariant(request.resource.data, id) && auditOnUpdate(request.resource.data)
+        && request.resource.data.garmentCode == resource.data.garmentCode;
+      allow delete: if isAdmin();
+    }
+
+    // Fotos de prendas (plan gratuito, sin Storage): JPEG comprimido guardado como bytes.
+    // Las fotos no se editan; solo el Administrador las borra.
+    match /garmentPhotos/{id} {
+      allow read: if canRead();
+      allow create: if canEdit()
+        && request.resource.data.keys().hasOnly(['garmentCode', 'sku', 'view', 'contentType', 'image', 'thumb',
+                                                 'width', 'height', 'createdAt', 'createdBy'])
+        && exists(/databases/$(database)/documents/garmentVariants/$(request.resource.data.sku))
+        && get(/databases/$(database)/documents/garmentVariants/$(request.resource.data.sku)).data.garmentCode == request.resource.data.garmentCode
+        && request.resource.data.view in ['front', 'back', 'side', 'detail', 'other']
+        && request.resource.data.contentType == 'image/jpeg'
+        && request.resource.data.image is bytes && request.resource.data.image.size() <= 900000
+        && request.resource.data.thumb is bytes && request.resource.data.thumb.size() <= 60000
+        && request.resource.data.width is int && request.resource.data.width > 0 && request.resource.data.width <= 2000
+        && request.resource.data.height is int && request.resource.data.height > 0 && request.resource.data.height <= 2000
+        && request.resource.data.createdBy == myUsername()
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
       allow delete: if isAdmin();
     }
     match /artworks/{id} {

@@ -12,7 +12,7 @@
     "title": "Garment spec sheets, all in one place",
     "subtitle": "Keep size-by-size measurements, artworks and production specs for every garment, with version history and factory-ready PDFs.",
     "statusTitle": "Project status",
-    "statusBody": "Phase 4 of 12: username sign-in and permissions. The sections below will be enabled phase by phase.",
+    "statusBody": "Phase 5 of 12: garment library with colors and photos. The other sections will be enabled phase by phase.",
     "comingSoon": "Coming soon",
     "modulesTitle": "Modules",
     "modules": {
@@ -40,7 +40,8 @@
         "title": "PDF",
         "body": "Export each sheet to PDF to send to the factory."
       }
-    }
+    },
+    "open": "Open"
   },
   "footer": {
     "rights": "TRCO — THE Raqoon Company. Private use."
@@ -50,7 +51,8 @@
     "users": "Users",
     "signOut": "Sign out",
     "signedInAs": "Signed in as",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "garments": "Garments"
   },
   "roles": {
     "admin": "Administrator",
@@ -123,5 +125,110 @@
     "submit": "Save and sign in",
     "submitting": "Saving…",
     "back": "Back to sign in"
+  },
+  "garments": {
+    "title": "Garment library",
+    "subtitle": "Garment catalog with colors, sizes and photos.",
+    "new": "New garment",
+    "search": "Search by code, name, fabric…",
+    "allCategories": "All categories",
+    "allStatuses": "All statuses",
+    "allSeasons": "All seasons",
+    "empty": "No garments yet. Create the first one with \"New garment\".",
+    "emptyFiltered": "No garments match your search.",
+    "count": "{n} garments",
+    "colors": "Colors",
+    "sizes": "Sizes",
+    "code": "Code",
+    "codeHint": "Uppercase letters, numbers and dashes. E.g.: HD-001. Cannot be changed later.",
+    "name": "Name",
+    "category": "Category",
+    "sizeSystem": "Size system",
+    "sizeSystemHint": "Chosen automatically from the category; you can change it.",
+    "season": "Season",
+    "collection": "Collection",
+    "description": "Description",
+    "fabric": "Fabric / composition",
+    "fabricPlaceholder": "E.g.: 100% combed cotton",
+    "weightGsm": "Weight (g/m²)",
+    "supplier": "Supplier",
+    "status": "Status",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Changes saved.",
+    "create": "Create garment",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete garment",
+    "deleteConfirm": "Delete garment {code}? This cannot be undone.",
+    "back": "Back to library",
+    "notFound": "This garment does not exist or was deleted.",
+    "details": "Garment details",
+    "lastUpdate": "Last edit: {who}, {when}",
+    "readOnly": "Read only: your role can view but not edit.",
+    "categories": {
+      "tshirt": "T-shirt",
+      "long_sleeve": "Long sleeve",
+      "tank_top": "Tank top",
+      "polo": "Polo",
+      "shirt": "Shirt",
+      "hoodie": "Hoodie",
+      "crewneck": "Crewneck",
+      "jacket": "Jacket",
+      "joggers": "Joggers",
+      "shorts": "Shorts",
+      "pants": "Pants",
+      "jeans": "Jeans",
+      "cap": "Cap",
+      "accessory": "Accessory",
+      "other": "Other"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "active": "Active",
+      "discontinued": "Discontinued"
+    },
+    "sizeSystems": {
+      "letter": "Letters (S, M, L…)",
+      "numeric": "Numbers (28, 30, 32…)",
+      "one_size": "One size"
+    },
+    "variants": {
+      "title": "Colors",
+      "subtitle": "Each color gets its own spec sheet.",
+      "empty": "This garment has no colors yet.",
+      "add": "Add color",
+      "adding": "Adding…",
+      "added": "Color added.",
+      "colorName": "Color name",
+      "colorHex": "Color",
+      "pantone": "Pantone (optional)",
+      "sku": "Color SKU",
+      "skuHint": "Suggested automatically. Cannot be changed later.",
+      "edit": "Edit",
+      "save": "Save",
+      "delete": "Delete color",
+      "deleteConfirm": "Delete color {sku}?"
+    },
+    "photos": {
+      "title": "Photos",
+      "add": "Add photo",
+      "uploading": "Uploading…",
+      "view": "View",
+      "empty": "No photos.",
+      "setCover": "Use as cover",
+      "cover": "Cover updated.",
+      "delete": "Delete photo",
+      "deleteConfirm": "Delete this photo?",
+      "hint": "PNG, JPG or JPEG. Stored compressed (max 1600 px).",
+      "added": "Photo added.",
+      "views": {
+        "front": "Front",
+        "back": "Back",
+        "side": "Side",
+        "detail": "Detail",
+        "other": "Other"
+      }
+    }
   }
 }

@@ -75,8 +75,10 @@ export const userSchema = z.object({
 });
 
 // ---------- garments ----------
+// ID del documento = código (único y no cambia). Ver firestore.rules (validGarment).
 
 export const GARMENT_STATUS = ["draft", "active", "discontinued"] as const;
+export type GarmentStatus = (typeof GARMENT_STATUS)[number];
 
 export const garmentSchema = z
   .object({
@@ -87,29 +89,25 @@ export const garmentSchema = z
     collection: z.string().trim().max(60).default(""),
     description: z.string().trim().max(2000).default(""),
     fabric: z.string().trim().max(300).default(""), // p. ej. "100% algodón peinado"
-    weightGsm: z.number().int().positive().max(2000).optional(), // gramaje g/m²
+    weightGsm: z.number().int().positive().max(2000).nullable().default(null), // gramaje g/m²
     supplier: z.string().trim().max(120).default(""),
     status: z.enum(GARMENT_STATUS).default("draft"),
-    coverImage: storedFile.optional(),
   })
   .and(sizeRun);
 
 // ---------- garmentVariants (una por color) ----------
+// ID del documento = SKU de la variante (único y no cambia). También es el ID de su ficha técnica.
 
 export const VARIANT_IMAGE_VIEWS = ["front", "back", "side", "detail", "other"] as const;
+export type VariantImageView = (typeof VARIANT_IMAGE_VIEWS)[number];
 
 export const garmentVariantSchema = z.object({
-  garmentId: z.string().min(1),
-  garmentCode: code, // copia para búsquedas y listados sin leer la prenda
-  colorName: z.string().trim().min(1).max(60),
-  colorHex: hexColor.optional(),
-  pantone: z.string().trim().max(30).optional(),
+  garmentCode: code,
   sku: code,
-  status: z.enum(GARMENT_STATUS).default("draft"),
-  images: z
-    .array(storedFile.extend({ view: z.enum(VARIANT_IMAGE_VIEWS), contentType: z.enum(["image/png", "image/jpeg"]) }))
-    .max(12)
-    .default([]),
+  colorName: z.string().trim().min(1).max(60),
+  colorHex: hexColor.nullable().default(null),
+  pantone: z.string().trim().max(30).default(""),
+  status: z.enum(GARMENT_STATUS).default("active"),
 });
 
 // ---------- artworks (solo PNG) ----------

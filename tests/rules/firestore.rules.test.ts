@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import { addDoc, Bytes, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 import { as, asAccount, authEmail, createEnv, seedProfiles } from "./setup";
@@ -81,19 +81,99 @@ describe("lectura", () => {
 });
 
 describe("escritura del catálogo", () => {
+  const garment = (code: string, who: string, extra: Record<string, unknown> = {}) => ({
+    code, name: "Hoodie básico", category: "hoodie", sizeSystem: "letter", sizes: ["S", "M", "L"],
+    season: "", collection: "", description: "", fabric: "", weightGsm: null, supplier: "", status: "draft",
+    coverThumb: null, createdAt: serverTimestamp(), createdBy: who, updatedAt: serverTimestamp(), updatedBy: who, ...extra,
+  });
+  const edit = (who: string, extra: Record<string, unknown> = {}) => ({ name: "Nuevo nombre", updatedAt: serverTimestamp(), updatedBy: who, ...extra });
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "garments/G1"), { ...garment("G1", "admin"), createdAt: new Date(), updatedAt: new Date() }),
+    );
+  });
+
   it("Administrador y Editor crean y editan; el Visualizador no", async () => {
-    await assertSucceeds(setDoc(doc(as(env, "editor").firestore(), "garments/g2"), { code: "X" }));
-    await assertSucceeds(updateDoc(doc(as(env, "admin").firestore(), "garments/g1"), { code: "Y" }));
-    await assertFails(setDoc(doc(as(env, "viewer").firestore(), "garments/g3"), { code: "Z" }));
-    await assertFails(updateDoc(doc(as(env, "viewer").firestore(), "garments/g1"), { code: "Z" }));
-    await assertFails(setDoc(doc(as(env, "inactive").firestore(), "garments/g4"), { code: "Z" }));
+    await assertSucceeds(setDoc(doc(as(env, "editor").firestore(), "garments/HD-002"), garment("HD-002", "editor")));
+    await assertSucceeds(updateDoc(doc(as(env, "admin").firestore(), "garments/G1"), edit("admin")));
+    await assertFails(setDoc(doc(as(env, "viewer").firestore(), "garments/HD-003"), garment("HD-003", "viewer")));
+    await assertFails(updateDoc(doc(as(env, "viewer").firestore(), "garments/G1"), edit("viewer")));
+    await assertFails(setDoc(doc(as(env, "inactive").firestore(), "garments/HD-004"), garment("HD-004", "inactive")));
+  });
+
+  it("valida los datos de la prenda", async () => {
+    const db = as(env, "editor").firestore();
+    await assertFails(setDoc(doc(db, "garments/HD-010"), garment("HD-011", "editor"))); // código ≠ ID
+    await assertFails(setDoc(doc(db, "garments/hd 10"), garment("hd 10", "editor")));
+    await assertFails(setDoc(doc(db, "garments/HD-012"), garment("HD-012", "editor", { category: "vestido" })));
+    await assertFails(setDoc(doc(db, "garments/HD-013"), garment("HD-013", "editor", { sizes: [] })));
+    await assertFails(setDoc(doc(db, "garments/HD-014"), garment("HD-014", "editor", { weightGsm: -5 })));
+    await assertFails(setDoc(doc(db, "garments/HD-015"), garment("HD-015", "editor", { extra: true })));
+    await assertFails(setDoc(doc(db, "garments/HD-016"), garment("HD-016", "admin"))); // a nombre de otro
+  });
+
+  it("no se puede cambiar quién la creó ni firmar como otro", async () => {
+    const db = as(env, "editor").firestore();
+    await assertFails(updateDoc(doc(db, "garments/G1"), edit("editor", { createdBy: "editor" })));
+    await assertFails(updateDoc(doc(db, "garments/G1"), edit("admin")));
+    await assertSucceeds(updateDoc(doc(db, "garments/G1"), edit("editor")));
   });
 
   it("solo el Administrador elimina", async () => {
-    await assertFails(deleteDoc(doc(as(env, "editor").firestore(), "garments/g1")));
-    await assertSucceeds(deleteDoc(doc(as(env, "admin").firestore(), "garments/g1")));
+    await assertFails(deleteDoc(doc(as(env, "editor").firestore(), "garments/G1")));
+    await assertSucceeds(deleteDoc(doc(as(env, "admin").firestore(), "garments/G1")));
+  });
+});
+
+describe("colores y fotos", () => {
+  const variant = (sku: string, garmentCode: string, who: string, extra: Record<string, unknown> = {}) => ({
+    garmentCode, sku, colorName: "Negro", colorHex: "#000000", pantone: "", status: "active",
+    createdAt: serverTimestamp(), createdBy: who, updatedAt: serverTimestamp(), updatedBy: who, ...extra,
+  });
+  const photo = (who: string, extra: Record<string, unknown> = {}) => ({
+    garmentCode: "HD-001", sku: "HD-001-NEGRO", view: "front", contentType: "image/jpeg",
+    image: Bytes.fromUint8Array(new Uint8Array(1000)), thumb: Bytes.fromUint8Array(new Uint8Array(100)),
+    width: 1600, height: 1200, createdAt: serverTimestamp(), createdBy: who, ...extra,
   });
 
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "garments/HD-001"), { code: "HD-001", name: "Hoodie" });
+      await setDoc(doc(db, "garmentVariants/HD-001-NEGRO"), { garmentCode: "HD-001", sku: "HD-001-NEGRO", colorName: "Negro", status: "active", createdAt: new Date(), createdBy: "admin" });
+      await setDoc(doc(db, "garmentPhotos/p1"), { garmentCode: "HD-001", sku: "HD-001-NEGRO" });
+    });
+  });
+
+  it("Editor agrega colores a prendas que existen; el Visualizador no", async () => {
+    await assertSucceeds(setDoc(doc(as(env, "editor").firestore(), "garmentVariants/HD-001-AZUL"), variant("HD-001-AZUL", "HD-001", "editor")));
+    await assertFails(setDoc(doc(as(env, "viewer").firestore(), "garmentVariants/HD-001-ROJO"), variant("HD-001-ROJO", "HD-001", "viewer")));
+    await assertFails(setDoc(doc(as(env, "editor").firestore(), "garmentVariants/XX-1-AZUL"), variant("XX-1-AZUL", "XX-1", "editor")));
+    await assertFails(setDoc(doc(as(env, "editor").firestore(), "garmentVariants/HD-001-V"), variant("HD-001-V", "HD-001", "editor", { colorHex: "rojo" })));
+  });
+
+  it("un color no se mueve a otra prenda", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "garments/HD-002"), { code: "HD-002" }));
+    const db = as(env, "editor").firestore();
+    await assertFails(updateDoc(doc(db, "garmentVariants/HD-001-NEGRO"), { garmentCode: "HD-002", updatedAt: serverTimestamp(), updatedBy: "editor" }));
+    await assertSucceeds(updateDoc(doc(db, "garmentVariants/HD-001-NEGRO"), { colorName: "Negro ónix", updatedAt: serverTimestamp(), updatedBy: "editor" }));
+  });
+
+  it("fotos: Editor las agrega, nadie las edita, solo el Administrador las borra", async () => {
+    await assertSucceeds(addDoc(collection(as(env, "editor").firestore(), "garmentPhotos"), photo("editor")));
+    await assertFails(addDoc(collection(as(env, "viewer").firestore(), "garmentPhotos"), photo("viewer")));
+    await assertFails(addDoc(collection(as(env, "editor").firestore(), "garmentPhotos"), photo("editor", { contentType: "image/png" })));
+    await assertFails(addDoc(collection(as(env, "editor").firestore(), "garmentPhotos"), photo("editor", { garmentCode: "OTRA" })));
+    await assertFails(addDoc(collection(as(env, "editor").firestore(), "garmentPhotos"), photo("editor", { image: Bytes.fromUint8Array(new Uint8Array(950000)) })));
+    await assertFails(updateDoc(doc(as(env, "admin").firestore(), "garmentPhotos/p1"), { view: "back" }));
+    await assertFails(deleteDoc(doc(as(env, "editor").firestore(), "garmentPhotos/p1")));
+    await assertSucceeds(deleteDoc(doc(as(env, "admin").firestore(), "garmentPhotos/p1")));
+    await assertSucceeds(getDoc(doc(as(env, "viewer").firestore(), "garmentPhotos/p1")));
+  });
+});
+
+describe("fichas técnicas", () => {
   it("las versiones aprobadas son inmutables y solo el Administrador las crea", async () => {
     const admin = as(env, "admin").firestore();
     await assertFails(updateDoc(doc(admin, "specSheets/v1/versions/v0001"), { status: "draft" }));

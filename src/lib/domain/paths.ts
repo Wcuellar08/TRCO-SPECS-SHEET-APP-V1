@@ -10,6 +10,7 @@ export const COLLECTIONS = {
   config: "config",
   garments: "garments",
   garmentVariants: "garmentVariants",
+  garmentPhotos: "garmentPhotos",
   artworks: "artworks",
   measurementTemplates: "measurementTemplates",
   specSheets: "specSheets",

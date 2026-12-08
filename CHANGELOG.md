@@ -4,6 +4,18 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Fase 5 — Biblioteca de prendas (2026-12-08)
+
+> ⚠️ **Reglas de Firestore nuevas:** pegar `firestore.rules` en la consola de Firebase.
+
+#### Añadido
+- **Prendas** (`/garments/`): lista con portada, búsqueda (sin importar acentos) y filtros por categoría, estado y temporada.
+- Crear y editar prenda: código único (no cambia), categoría, tallas automáticas según el tipo (letras, números o talla única) y elegibles una por una, temporada, colección, tela, gramaje, proveedor, descripción y estado.
+- **Colores** (variantes): nombre, color, Pantone, estado y SKU sugerido (`HD-001-NEGRO`). Cada color tendrá su ficha técnica.
+- **Fotos** por color (frente, espalda, lado, detalle): PNG, JPG o JPEG comprimidas en el navegador y guardadas en Firestore (plan gratuito). Portada de la prenda.
+- Solo el Administrador elimina prendas, colores y fotos; el Visualizador solo consulta.
+- Security Rules con validación de datos y auditoría (quién y cuándo, con la hora del servidor). 39 pruebas de reglas y 28 pruebas de punta a punta.
+
 ### Acceso con usuario y contraseña, sin correos (2026-12-08)
 
 > ⚠️ **Reglas de Firestore nuevas:** pegar `firestore.rules` en la consola de Firebase.

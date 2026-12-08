@@ -31,8 +31,9 @@ users/{usuario}                             ← ID = nombre de usuario (sin corr
 invites/{código}                            ← códigos de invitación de un solo uso
 logins/{usuario}                            ← correo interno para iniciar sesión
 config/setup                                ← existe cuando ya hay primer Administrador
-garments/{garmentId}
-garmentVariants/{variantId}                 ← un documento por color
+garments/{código}                           ← ID = código de la prenda (HD-001)
+garmentVariants/{sku}                       ← un documento por color; ID = SKU (HD-001-NEGRO)
+garmentPhotos/{photoId}                     ← fotos JPEG comprimidas (plan gratuito, sin Storage)
 artworks/{artworkId}
 measurementTemplates/{templateId}
   └─ fields/{fieldId}                       ← puntos de medida de la plantilla
@@ -62,32 +63,42 @@ Todos los documentos editables llevan además `createdAt`, `createdBy`, `updated
 | active | booleano | Desactivado = no puede entrar |
 | locale | `es` \| `en` | Idioma preferido |
 
-### `garments/{garmentId}` — prenda base
+### `garments/{código}` — prenda base
 | Campo | Tipo | Notas |
 |---|---|---|
-| code | texto | Único, mayúsculas. Ej. `HD-001` |
+| code | texto | Igual al ID. Único, mayúsculas, no cambia. Ej. `HD-001` |
 | name | texto | |
 | category | enum | tshirt, long_sleeve, tank_top, polo, shirt, hoodie, crewneck, jacket, joggers, shorts, pants, jeans, cap, accessory, other |
 | sizeSystem | `letter` \| `numeric` \| `one_size` | Por defecto según categoría |
-| sizes | lista (máx. 25) | Tallas disponibles, en orden |
+| sizes | lista (1–25) | Tallas disponibles, en orden |
 | season, collection, description | texto | |
 | fabric | texto | Ej. "100% algodón peinado" |
-| weightGsm | número entero | Gramaje (g/m²) |
+| weightGsm | entero o null | Gramaje (g/m²) |
 | supplier | texto | |
 | status | `draft` \| `active` \| `discontinued` | |
-| coverImage | archivo | Foto principal |
+| coverThumb | bytes o null | Miniatura JPEG de portada (≤ 60 KB) |
 
-### `garmentVariants/{variantId}` — un color de la prenda
+### `garmentVariants/{sku}` — un color de la prenda
 | Campo | Tipo | Notas |
 |---|---|---|
-| garmentId | ID | Prenda a la que pertenece |
-| garmentCode | texto | Copia para listados |
-| colorName | texto | Ej. "Negro" |
-| colorHex, pantone | texto | Opcionales |
-| sku | texto | Ej. `HD-001-BLK` |
+| sku | texto | Igual al ID. Se sugiere `CÓDIGO-COLOR`; no cambia. También es el ID de su ficha técnica |
+| garmentCode | texto | Prenda a la que pertenece (debe existir; no cambia) |
+| colorName | texto | Ej. "Negro ónix" |
+| colorHex | `#RRGGBB` o null | |
+| pantone | texto | Opcional |
 | status | enum | |
-| images | lista (máx. 12) | Fotos PNG/JPG con vista: frente, espalda, lado, detalle |
-| specSheetId | ID | Igual a `variantId` cuando existe la ficha |
+
+### `garmentPhotos/{photoId}` — foto de un color
+Decisión de TRCO (2026-12-08): con el plan gratuito no hay Cloud Storage, así que las fotos se guardan en Firestore. La app las comprime en el navegador.
+| Campo | Tipo | Notas |
+|---|---|---|
+| garmentCode, sku | texto | A qué prenda y color pertenece |
+| view | front, back, side, detail, other | Vista |
+| contentType | `image/jpeg` | Siempre JPEG (los PNG se convierten; transparencia en blanco) |
+| image | bytes | Lado mayor ≤ 1600 px, ≤ 900 KB |
+| thumb | bytes | Lado mayor ≤ 320 px, ≤ 60 KB |
+| width, height | entero | Tamaño de `image` |
+| createdAt, createdBy | | No se editan; solo el Administrador las borra |
 
 ### `artworks/{artworkId}` — diseño (solo PNG)
 | Campo | Tipo | Notas |

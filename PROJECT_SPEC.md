@@ -61,11 +61,11 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 - Un Administrador no puede cambiar su propio rol ni desactivarse.
 - Cambiar el rol o desactivar a un usuario aplica de inmediato.
 
-### RF-03 Biblioteca de prendas (Fase 5)
+### RF-03 Biblioteca de prendas (Fase 5 ✅)
 - Crear una prenda con: código interno (SKU base, único), nombre, categoría (camiseta, hoodie, pantalón, gorra, etc.), temporada/colección, descripción, tela/composición, gramaje, proveedor (opcional), estado (borrador, activa, descontinuada).
 - **Tallas según el tipo de prenda:** playeras y prendas superiores en letras (XXS–XXXL); pantalones y jeans en números (24–46); gorras y accesorios en talla única. Se asigna automáticamente por categoría y se puede cambiar.
 - **Variantes** de la prenda: una por color (nombre + código de color), SKU de variante, fotos.
-- Fotos de prenda en **PNG, JPG o JPEG** (frente, espalda, detalle). Se conserva el original y se genera miniatura.
+- Fotos de prenda en **PNG, JPG o JPEG** (frente, espalda, lado, detalle). Con el plan gratuito se guardan **comprimidas** (máx. 1600 px) con su miniatura; no se conserva el original a calidad completa (decisión de TRCO, 2026-12-08).
 - Búsqueda y filtros por nombre, código, categoría, temporada y estado.
 
 ### RF-04 Biblioteca de diseños / artworks (Fase 6)
