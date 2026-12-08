@@ -8,8 +8,8 @@ Sistema privado para crear y guardar las **fichas técnicas (Spec Sheets)** de l
 
 | Fase | Nombre | Estado |
 |---|---|---|
-| 1 | Preparación del proyecto | ✅ Lista para revisión |
-| 2 | Diseño de la base de datos | ⏳ Pendiente |
+| 1 | Preparación del proyecto | ✅ Terminada |
+| 2 | Diseño de la base de datos | ✅ Lista para revisión |
 | 3 | Configuración de Firebase | ⏳ Pendiente |
 | 4 | Autenticación y permisos | ⏳ Pendiente |
 | 5 | Biblioteca de prendas | ⏳ Pendiente |

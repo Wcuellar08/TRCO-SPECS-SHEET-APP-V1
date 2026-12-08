@@ -2,7 +2,7 @@
 
 **Marca:** TRCO — THE Raqoon Company
 **Documento:** Requisitos funcionales y no funcionales
-**Estado:** Versión 1 (Fase 1). Se actualizará al inicio de cada fase si cambian los requisitos.
+**Estado:** Versión 1.1 (Fase 2). Se actualizará al inicio de cada fase si cambian los requisitos.
 
 ---
 
@@ -59,7 +59,8 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 
 ### RF-03 Biblioteca de prendas (Fase 5)
 - Crear una prenda con: código interno (SKU base, único), nombre, categoría (camiseta, hoodie, pantalón, gorra, etc.), temporada/colección, descripción, tela/composición, gramaje, proveedor (opcional), estado (borrador, activa, descontinuada).
-- **Variantes** de la prenda: color (nombre + código de color), tallas disponibles, SKU de variante, fotos.
+- **Tallas según el tipo de prenda:** playeras y prendas superiores en letras (XXS–XXXL); pantalones y jeans en números (24–46); gorras y accesorios en talla única. Se asigna automáticamente por categoría y se puede cambiar.
+- **Variantes** de la prenda: una por color (nombre + código de color), SKU de variante, fotos.
 - Fotos de prenda en **PNG, JPG o JPEG** (frente, espalda, detalle). Se conserva el original y se genera miniatura.
 - Búsqueda y filtros por nombre, código, categoría, temporada y estado.
 
@@ -70,13 +71,13 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 
 ### RF-05 Plantillas de medición (Fase 7)
 - Definir plantillas por tipo de prenda con sus **puntos de medida** (POM): código (p. ej. "A"), nombre en español e inglés, descripción de cómo medir, imagen guía opcional, tolerancia (+/-).
-- Definir el **rango de tallas** (p. ej. XS–XXL) y la unidad (**cm** o **pulgadas**).
+- Definir el **rango de tallas** (letras, números o talla única). Unidad: **centímetros** (por ahora la única).
 - Las plantillas son un punto de partida: al crear una ficha, sus campos se **copian** a la ficha.
 
 ### RF-06 Constructor de Spec Sheets (Fase 8)
-- Crear una ficha técnica para una prenda/variante a partir de una plantilla (o vacía).
+- **Una ficha técnica por cada color (variante).** Se crea a partir de una plantilla (o vacía).
 - **Tabla de medidas por talla**: filas = puntos de medida, columnas = tallas, con tolerancia por punto.
-- Validación de medidas: números positivos, precisión hasta 0.1 cm (o 1/8 de pulgada), aviso si una talla mayor mide menos que una menor.
+- Validación de medidas: números positivos en centímetros, precisión hasta 0.1 cm (nunca se redondea en silencio), todas las tallas completas, aviso si una talla mayor mide menos que una menor.
 - **Ubicaciones de estampados**: diseño, ubicación (pecho izquierdo, centro frente, espalda, manga, etc.), ancho y alto del estampado, distancia desde referencias (p. ej. "8 cm debajo del cuello"), técnica y colores.
 - Materiales y accesorios (etiquetas, cordones, botones, etc.).
 - Instrucciones de lavado y etiquetado.

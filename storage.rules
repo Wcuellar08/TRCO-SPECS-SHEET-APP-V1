@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// =====================================================================
+// TRCO Spec Manager — Reglas de Firebase Storage
+// ESTADO: BORRADOR (Fase 2). Se prueban con Firebase Emulator Suite en la Fase 4.
+//
+//  - Todos los archivos son privados: se requiere sesión con rol válido para leerlos.
+//  - Administrador y Editor pueden subir fotos de prendas (PNG/JPG) y diseños (solo PNG).
+//  - Miniaturas y PDF los genera solo el servidor (Cloud Functions / Admin SDK).
+//  - Los archivos originales no se reemplazan ni se borran desde el navegador.
+// =====================================================================
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function hasAnyRole() {
+      return request.auth != null && request.auth.token.role in ['admin', 'editor', 'viewer'];
+    }
+    function canEdit() {
+      return request.auth != null && request.auth.token.role in ['admin', 'editor'];
+    }
+    function maxSize(mb) {
+      return request.resource.size < mb * 1024 * 1024;
+    }
+    function isNew() {
+      return resource == null;
+    }
+
+    // Fotos de prendas: PNG, JPG o JPEG, máximo 20 MB.
+    match /garments/{garmentId}/variants/{variantId}/images/{fileName} {
+      allow read: if hasAnyRole();
+      allow create: if canEdit() && isNew() && maxSize(20)
+        && request.resource.contentType in ['image/png', 'image/jpeg']
+        && fileName.matches('^[A-Za-z0-9_-]+\\.(png|jpg|jpeg)$');
+      allow update, delete: if false;
+    }
+
+    // Diseños: solo PNG, máximo 50 MB (archivos de alta resolución).
+    match /artworks/{artworkId}/original/{fileName} {
+      allow read: if hasAnyRole();
+      allow create: if canEdit() && isNew() && maxSize(50)
+        && request.resource.contentType == 'image/png'
+        && fileName.matches('^[A-Za-z0-9_-]+\\.png$');
+      allow update, delete: if false;
+    }
+
+    // Miniaturas y PDF: lectura con rol; escritura solo desde el servidor.
+    match /garments/{garmentId}/variants/{variantId}/thumbnails/{fileName} {
+      allow read: if hasAnyRole();
+      allow write: if false;
+    }
+    match /artworks/{artworkId}/thumbnails/{fileName} {
+      allow read: if hasAnyRole();
+      allow write: if false;
+    }
+    match /specSheets/{sheetId}/pdf/{fileName} {
+      allow read: if hasAnyRole();
+      allow write: if false;
+    }
+
+    // Cualquier otra ruta: prohibida.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,46 +1,170 @@
 # DATABASE — Diseño de la base de datos (Cloud Firestore)
 
-> **Estado: borrador inicial (Fase 1).** El diseño detallado, con todos los campos, índices y ejemplos, se completa y se somete a aprobación en la **Fase 2**.
+**Estado:** Fase 2 — diseño completo, pendiente de aprobación de TRCO.
+**Código relacionado:** `src/lib/domain/` (esquemas, tallas, medidas, rutas), `firestore.rules`, `storage.rules`, `firestore.indexes.json`.
 
-## 1. Principios
+---
 
-- Se usa **Cloud Firestore** (base de datos de documentos). **No** se replica una estructura SQL.
-- El diseño parte de las **consultas reales** de la app (catálogo, ficha de una prenda, versiones de una ficha).
-- Se evitan documentos muy grandes y arreglos sin límite: lo que puede crecer va en **subcolecciones**.
-- Las **versiones aprobadas** de una ficha son **copias independientes** e inmutables.
-- Las medidas se guardan como **números** junto con su **unidad** (`cm` o `in`); nunca como texto.
+## 1. Decisiones de TRCO
 
-## 2. Colecciones principales (propuesta)
-
-| Colección | Contenido |
+| Pregunta | Decisión |
 |---|---|
-| `users` | Perfil del usuario, rol (`admin`, `editor`, `viewer`), estado activo. |
-| `garments` | Prenda base: código, nombre, categoría, temporada, tela, estado. |
-| `garmentVariants` | Variante (color) de una prenda: referencia a `garmentId`, color, SKU, fotos. |
-| `artworks` | Diseño PNG: nombre, código, técnica, colores, ruta del archivo en Storage. |
-| `measurementTemplates` | Plantilla por tipo de prenda: tallas, unidad. |
-| `specSheets` | Ficha técnica "viva" (borrador o en revisión) de una prenda/variante. |
-| `activityLogs` | Registro de actividades (solo escritura desde el servidor). |
+| Tallas | **Depende de la prenda.** Playeras y prendas superiores en **letras** (XXS–XXXL). Pantalones y jeans en **números** (24–46). Gorras y accesorios en **talla única** (OS). Se asigna automáticamente por categoría y se puede cambiar. |
+| Unidad | **Solo centímetros** por ahora. |
+| Fichas | **Una ficha técnica por cada color** (variante). |
 
-## 3. Subcolecciones (propuesta)
+## 2. Decisiones técnicas
+
+1. **Medidas en milímetros enteros.** 48.5 cm se guarda como `485`. Las computadoras cometen errores mínimos con decimales (0.1 + 0.2 = 0.30000000000000004); con enteros la precisión es exacta. La app muestra siempre centímetros. Precisión máxima: 0.1 cm.
+2. **Nunca se redondea en silencio.** Si alguien escribe `48.55`, la app lo rechaza y pide corregir.
+3. **Una ficha por color garantizada.** El ID del documento de la ficha (`specSheets/{id}`) es el mismo ID de la variante. Es imposible crear dos fichas para el mismo color.
+4. **Las fichas copian, no enlazan.** Al crear una ficha desde una plantilla, los puntos de medida se **copian**. Al usar un diseño, se copian su código, nombre y archivo. Cambiar la plantilla o el diseño después **no** altera fichas existentes.
+5. **Versiones inmutables.** Al aprobar, se guarda una copia completa en `versions/vNNNN`. Las reglas de seguridad impiden modificarla o borrarla.
+6. **El navegador solo lee.** Todas las escrituras las hace el servidor (validando datos con Zod y permisos por rol). Las reglas de Firestore bloquean cualquier escritura directa.
+7. **Roles en el token.** El rol (`admin`, `editor`, `viewer`) se guarda como *custom claim* de Firebase Authentication, que solo el servidor puede asignar, y se copia en `users/{uid}` para mostrarlo.
+8. **Documentos pequeños.** Todos los arreglos tienen límite; lo que puede crecer (medidas, estampados, notas, controles, versiones) va en subcolecciones.
+
+## 3. Mapa de colecciones
 
 ```
+users/{uid}
+garments/{garmentId}
+garmentVariants/{variantId}                 ← un documento por color
+artworks/{artworkId}
 measurementTemplates/{templateId}
-  └─ fields/{fieldId}                 Puntos de medida (POM) de la plantilla
-
-specSheets/{specSheetId}
-  ├─ measurementFields/{fieldId}      Puntos de medida copiados a esta ficha
-  │     (medidas por talla: { XS: 48.5, S: 50, ... }, tolerancia)
-  ├─ placements/{placementId}         Ubicaciones de estampados y sus medidas
-  ├─ productionNotes/{noteId}         Notas de producción
-  ├─ qualityChecks/{checkId}          Controles de calidad
-  └─ versions/{versionId}             Copias inmutables aprobadas (v1, v2…)
-        ├─ measurementFields/{fieldId}
+  └─ fields/{fieldId}                       ← puntos de medida de la plantilla
+specSheets/{variantId}                      ← misma ID que la variante (1 ficha por color)
+  ├─ measurements/{fieldId}                 ← punto de medida + valor por talla (mm)
+  ├─ placements/{placementId}               ← ubicación y medidas de cada estampado
+  ├─ productionNotes/{noteId}
+  ├─ qualityChecks/{checkId}
+  └─ versions/{vNNNN}                       ← copia inmutable al aprobar
+        ├─ measurements/{fieldId}
         └─ placements/{placementId}
+activityLogs/{logId}
 ```
 
-## 4. Preguntas para la Fase 2
+## 4. Campos por colección
 
-1. ¿Las tallas son siempre letras (XS–XXL) o también números (28, 30, 32…)?
-2. ¿Unidad principal: centímetros, pulgadas o ambas?
-3. ¿Una ficha técnica corresponde a la prenda completa o a cada color (variante)?
+Todos los documentos editables llevan además `createdAt`, `createdBy`, `updatedAt`, `updatedBy` (los pone el servidor).
+
+### `users/{uid}`
+| Campo | Tipo | Notas |
+|---|---|---|
+| email | texto | |
+| displayName | texto | |
+| role | `admin` \| `editor` \| `viewer` | Copia del custom claim |
+| active | booleano | Desactivado = no puede entrar |
+| locale | `es` \| `en` | Idioma preferido |
+
+### `garments/{garmentId}` — prenda base
+| Campo | Tipo | Notas |
+|---|---|---|
+| code | texto | Único, mayúsculas. Ej. `HD-001` |
+| name | texto | |
+| category | enum | tshirt, long_sleeve, tank_top, polo, shirt, hoodie, crewneck, jacket, joggers, shorts, pants, jeans, cap, accessory, other |
+| sizeSystem | `letter` \| `numeric` \| `one_size` | Por defecto según categoría |
+| sizes | lista (máx. 25) | Tallas disponibles, en orden |
+| season, collection, description | texto | |
+| fabric | texto | Ej. "100% algodón peinado" |
+| weightGsm | número entero | Gramaje (g/m²) |
+| supplier | texto | |
+| status | `draft` \| `active` \| `discontinued` | |
+| coverImage | archivo | Foto principal |
+
+### `garmentVariants/{variantId}` — un color de la prenda
+| Campo | Tipo | Notas |
+|---|---|---|
+| garmentId | ID | Prenda a la que pertenece |
+| garmentCode | texto | Copia para listados |
+| colorName | texto | Ej. "Negro" |
+| colorHex, pantone | texto | Opcionales |
+| sku | texto | Ej. `HD-001-BLK` |
+| status | enum | |
+| images | lista (máx. 12) | Fotos PNG/JPG con vista: frente, espalda, lado, detalle |
+| specSheetId | ID | Igual a `variantId` cuando existe la ficha |
+
+### `artworks/{artworkId}` — diseño (solo PNG)
+| Campo | Tipo | Notas |
+|---|---|---|
+| code, name, description | texto | |
+| technique | enum | screen_print, dtf, embroidery, sublimation, vinyl, puff, other |
+| inkColors | lista (máx. 16) | Nombre, hex y Pantone opcionales |
+| widthMm, heightMm | entero (mm) | Tamaño original |
+| file | archivo PNG | Original conservado |
+| status | `active` \| `archived` | |
+
+### `measurementTemplates/{templateId}` y `fields/{fieldId}`
+| Campo | Tipo | Notas |
+|---|---|---|
+| name, category, sizeSystem, sizes | | Igual que en prendas |
+| unit | `cm` | |
+| **fields/**: code | texto | Ej. "A", "B1" |
+| **fields/**: name, howToMeasure | texto es/en | |
+| **fields/**: toleranceMm | entero (mm) | ± tolerancia |
+| **fields/**: order | entero | Orden en la tabla |
+| **fields/**: guideImage | archivo | Dibujo de cómo medir (opcional) |
+
+### `specSheets/{variantId}` — ficha técnica
+| Campo | Tipo | Notas |
+|---|---|---|
+| garmentId, variantId | ID | |
+| garmentCode, garmentName, colorName | texto | Copias para listados y PDF |
+| sizeSystem, sizes, unit | | Copiadas al crear |
+| sourceTemplateId | ID | Solo informativo |
+| status | `draft` → `in_review` → `approved` → `archived` | |
+| currentVersionNumber | entero | Versión en la que se trabaja |
+| latestApprovedVersionNumber | entero | Última aprobada |
+| materials | lista (máx. 40) | Material, detalle, cantidad |
+| careInstructions, labelInstructions | texto es/en | |
+| notes | texto | |
+
+**`measurements/{fieldId}`**: los mismos campos que un punto de plantilla, más `values`: mapa talla → mm. Ej.: `{ "S": 500, "M": 520, "L": 540 }`. La app verifica que tenga todas las tallas de la ficha y avisa si una talla mayor mide menos que una menor.
+
+**`placements/{placementId}`**: artworkId + copia de código, nombre y archivo del diseño; `location` (front_center, front_left_chest, back_center, back_neck, left_sleeve, hood, leg_left…), `widthMm`, `heightMm`, `reference` (`from`: "costura del cuello", `distanceMm`: 80), técnica, colores, notas.
+
+**`productionNotes/{noteId}`**: versión, fábrica/taller, fecha, cantidades por talla, notas.
+
+**`qualityChecks/{checkId}`**: versión, fecha, inspector, talla de la muestra, medidas reales por punto (mm), defectos, resultado (`pending`/`passed`/`failed`).
+
+**`versions/{vNNNN}`**: copia completa de la ficha al aprobar + `approvedAt`, `approvedBy`, y sus propias subcolecciones `measurements` y `placements`. Nunca cambia.
+
+### `activityLogs/{logId}`
+| Campo | Tipo |
+|---|---|
+| actorUid, actorEmail | texto |
+| action | create, update, delete, upload, submit_review, approve, archive, role_change, login |
+| entityType, entityId | qué se modificó |
+| summary | texto |
+| at | fecha |
+
+## 5. Consultas principales e índices
+
+| Pantalla | Consulta |
+|---|---|
+| Catálogo | `garments` por `status` o `category`, ordenadas por `updatedAt` |
+| Prenda | `garmentVariants` donde `garmentId == X` |
+| Ficha | `specSheets/{variantId}` + subcolecciones |
+| Historial | `specSheets/{id}/versions` ordenadas por ID (`v0001`, `v0002`…) |
+| Fichas por revisar | `specSheets` por `status`, ordenadas por `updatedAt` |
+| Actividad de un elemento | `activityLogs` donde `entityId == X`, por `at` |
+
+Los índices compuestos están en `firestore.indexes.json`.
+
+## 6. Archivos en Firebase Storage
+
+```
+garments/{garmentId}/variants/{variantId}/images/{fileId}.png|jpg|jpeg   ← original
+garments/{garmentId}/variants/{variantId}/thumbnails/{fileId}.webp       ← miniatura (servidor)
+artworks/{artworkId}/original/{fileId}.png                               ← original
+artworks/{artworkId}/thumbnails/{fileId}.webp                            ← miniatura (servidor)
+specSheets/{specSheetId}/pdf/v0003-es.pdf                                ← PDF (servidor)
+```
+
+En Firestore se guarda la **ruta** del archivo, nunca un enlace público.
+
+## 7. Reglas de seguridad (borrador)
+
+- `firestore.rules`: lectura para usuarios con rol; `activityLogs` solo Administrador; **todas las escrituras bloqueadas** (las hace el servidor).
+- `storage.rules`: archivos privados; Editor y Administrador pueden **subir** fotos (PNG/JPG, máx. 20 MB) y diseños (solo PNG, máx. 50 MB); nadie reemplaza ni borra originales desde el navegador; miniaturas y PDF solo desde el servidor.
+- **Estado:** escritas pero **aún no probadas**. Se prueban con Firebase Emulator Suite en la Fase 4.

@@ -34,6 +34,7 @@ Firebase
 | Iconos | **Lucide Icons** (`lucide-react`) | Set de iconos limpio y consistente. |
 | Tipografía | **General Sans** | Tipografía oficial pedida por TRCO (ver `public/fonts/README.md`). |
 | Pruebas | **Vitest** | Pruebas unitarias rápidas. |
+| Validación | **Zod** | Mismas reglas de datos en formularios y servidor. |
 | Backend | **Firebase** | Infraestructura principal definida por TRCO. No se usa Supabase ni PostgreSQL. |
 
 ## 3. Estructura de carpetas
@@ -54,10 +55,14 @@ src/
     get-dictionary.ts  Carga de textos (solo servidor)
     dictionaries/      es.json y en.json
   lib/
+    domain/            Modelo de datos: tallas, medidas (mm), esquemas Zod, rutas
     errors.ts          Errores con mensaje en español e inglés
     utils.ts           Utilidad `cn` para clases
   proxy.ts             Redirección de idioma (antes llamado "middleware")
 public/fonts/          Archivos de General Sans
+firestore.rules        Reglas de Firestore (borrador)
+storage.rules          Reglas de Storage (borrador)
+firestore.indexes.json Índices de Firestore
 ```
 
 ## 4. Decisiones técnicas (Fase 1)
@@ -82,6 +87,10 @@ public/fonts/          Archivos de General Sans
 
 ### 4.6 shadcn/ui instalado manualmente
 - El instalador automático de shadcn/ui no pudo conectarse a su registro desde el entorno de desarrollo, así que los componentes se copiaron desde el código fuente oficial de shadcn/ui (estilo *new-york-v4*) y se configuró `components.json`. El resultado es el mismo; en el futuro se puede usar `npx shadcn add <componente>` normalmente.
+
+## 4b. Decisiones técnicas (Fase 2)
+
+Ver `DATABASE.md` §2: medidas en milímetros enteros, una ficha por color (ID = variante), copias en lugar de enlaces, versiones inmutables, escrituras solo desde el servidor y rol como *custom claim*.
 
 ## 5. Seguridad (plan por capas)
 

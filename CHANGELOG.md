@@ -4,6 +4,21 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Fase 2 — Diseño de la base de datos (2026-12-08)
+
+#### Añadido
+- Diseño completo de Cloud Firestore en `DATABASE.md` (colecciones, subcolecciones, campos, consultas e índices).
+- Modelo de datos en código (`src/lib/domain/`):
+  - Tallas por categoría: letras para playeras y prendas superiores, números para pantalones y jeans, talla única para gorras y accesorios.
+  - Medidas guardadas en milímetros enteros y mostradas en centímetros, sin redondeos silenciosos.
+  - Esquemas de validación con Zod para todas las colecciones.
+  - Rutas de Firestore y Storage; una ficha por color (ID de ficha = ID de variante); versiones `v0001`, `v0002`…
+- Borradores de `firestore.rules`, `storage.rules` y `firestore.indexes.json` (se prueban en la Fase 4).
+- 27 pruebas nuevas (39 en total).
+
+#### Cambiado
+- `PROJECT_SPEC.md`: tallas por tipo de prenda, solo centímetros y una ficha por color.
+
 ### Fase 1 — Preparación del proyecto (2026-12-08)
 
 #### Añadido
