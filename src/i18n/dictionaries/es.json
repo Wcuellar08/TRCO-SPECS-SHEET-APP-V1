@@ -12,7 +12,7 @@
     "title": "Fichas técnicas de prendas, en un solo lugar",
     "subtitle": "Guarda medidas por talla, diseños y especificaciones de producción de cada prenda, con historial de versiones y PDF listos para fábrica.",
     "statusTitle": "Estado del proyecto",
-    "statusBody": "Fase 5 de 12: biblioteca de prendas con colores y fotos. Las demás secciones se irán activando fase por fase.",
+    "statusBody": "Fase 6 de 12: biblioteca de diseños (PNG). Las demás secciones se irán activando fase por fase.",
     "comingSoon": "Próximamente",
     "modulesTitle": "Módulos",
     "modules": {
@@ -52,7 +52,8 @@
     "signOut": "Cerrar sesión",
     "signedInAs": "Sesión iniciada como",
     "loading": "Cargando…",
-    "garments": "Prendas"
+    "garments": "Prendas",
+    "artworks": "Diseños"
   },
   "roles": {
     "admin": "Administrador",
@@ -229,6 +230,70 @@
         "detail": "Detalle",
         "other": "Otra"
       }
+    }
+  },
+  "artworks": {
+    "title": "Biblioteca de diseños",
+    "subtitle": "Estampados en PNG con su técnica, tintas y tamaño de impresión. Un diseño se puede usar en varias prendas.",
+    "new": "Nuevo diseño",
+    "search": "Buscar por código, nombre, tinta…",
+    "allTechniques": "Todas las técnicas",
+    "allStatuses": "Todos los estados",
+    "empty": "Todavía no hay diseños. Sube el primero con \"Nuevo diseño\".",
+    "emptyFiltered": "Ningún diseño coincide con la búsqueda.",
+    "count": "{n} diseños",
+    "code": "Código",
+    "codeHint": "Mayúsculas, números y guiones. Ej.: AR-001. No se puede cambiar después.",
+    "name": "Nombre",
+    "technique": "Técnica",
+    "status": "Estado",
+    "description": "Descripción",
+    "file": "Archivo PNG",
+    "fileHint": "Solo PNG, hasta 10 MB. Se guarda el archivo original, con su transparencia. No se puede reemplazar después.",
+    "fileChoose": "Elegir PNG",
+    "fileInfo": "{w} × {h} px · {mb} MB",
+    "printSize": "Tamaño de impresión (cm)",
+    "width": "Ancho",
+    "height": "Alto",
+    "sizeHint": "Hasta 1 decimal. Si escribes el ancho, el alto se calcula con la proporción del archivo.",
+    "inks": "Colores de tinta",
+    "inkName": "Color",
+    "inkHex": "Muestra",
+    "inkPantone": "Pantone",
+    "addInk": "Agregar tinta",
+    "removeInk": "Quitar tinta",
+    "noInks": "Sin tintas registradas.",
+    "create": "Subir diseño",
+    "uploading": "Subiendo… {done} de {total}",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Cambios guardados.",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "delete": "Eliminar diseño",
+    "deleteConfirm": "¿Eliminar el diseño {code} y su archivo? No se puede deshacer.",
+    "back": "Volver a la biblioteca",
+    "notFound": "Este diseño no existe o fue eliminado.",
+    "details": "Datos del diseño",
+    "original": "Archivo original",
+    "download": "Descargar PNG original",
+    "downloading": "Descargando…",
+    "viewOriginal": "Ver en tamaño real",
+    "incomplete": "Subida incompleta",
+    "lastUpdate": "Última edición: {who}, {when}",
+    "readOnly": "Solo lectura: tu rol puede consultar pero no editar.",
+    "techniques": {
+      "screen_print": "Serigrafía",
+      "dtf": "DTF",
+      "embroidery": "Bordado",
+      "sublimation": "Sublimación",
+      "vinyl": "Vinil",
+      "puff": "Puff",
+      "other": "Otra"
+    },
+    "statuses": {
+      "active": "Activo",
+      "archived": "Archivado"
     }
   }
 }

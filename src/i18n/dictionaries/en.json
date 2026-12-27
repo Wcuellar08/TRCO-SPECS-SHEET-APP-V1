@@ -12,7 +12,7 @@
     "title": "Garment spec sheets, all in one place",
     "subtitle": "Keep size-by-size measurements, artworks and production specs for every garment, with version history and factory-ready PDFs.",
     "statusTitle": "Project status",
-    "statusBody": "Phase 5 of 12: garment library with colors and photos. The other sections will be enabled phase by phase.",
+    "statusBody": "Phase 6 of 12: artwork library (PNG). The other sections will be enabled phase by phase.",
     "comingSoon": "Coming soon",
     "modulesTitle": "Modules",
     "modules": {
@@ -52,7 +52,8 @@
     "signOut": "Sign out",
     "signedInAs": "Signed in as",
     "loading": "Loading…",
-    "garments": "Garments"
+    "garments": "Garments",
+    "artworks": "Artworks"
   },
   "roles": {
     "admin": "Administrator",
@@ -229,6 +230,70 @@
         "detail": "Detail",
         "other": "Other"
       }
+    }
+  },
+  "artworks": {
+    "title": "Artwork library",
+    "subtitle": "PNG prints with their technique, inks and print size. One artwork can be used on many garments.",
+    "new": "New artwork",
+    "search": "Search by code, name, ink…",
+    "allTechniques": "All techniques",
+    "allStatuses": "All statuses",
+    "empty": "No artworks yet. Upload the first one with \"New artwork\".",
+    "emptyFiltered": "No artworks match your search.",
+    "count": "{n} artworks",
+    "code": "Code",
+    "codeHint": "Uppercase letters, numbers and dashes. E.g.: AR-001. Cannot be changed later.",
+    "name": "Name",
+    "technique": "Technique",
+    "status": "Status",
+    "description": "Description",
+    "file": "PNG file",
+    "fileHint": "PNG only, up to 10 MB. The original file is kept, with its transparency. It cannot be replaced later.",
+    "fileChoose": "Choose PNG",
+    "fileInfo": "{w} × {h} px · {mb} MB",
+    "printSize": "Print size (cm)",
+    "width": "Width",
+    "height": "Height",
+    "sizeHint": "Up to 1 decimal. If you type the width, the height is calculated from the file's proportions.",
+    "inks": "Ink colors",
+    "inkName": "Color",
+    "inkHex": "Swatch",
+    "inkPantone": "Pantone",
+    "addInk": "Add ink",
+    "removeInk": "Remove ink",
+    "noInks": "No inks recorded.",
+    "create": "Upload artwork",
+    "uploading": "Uploading… {done} of {total}",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Changes saved.",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete artwork",
+    "deleteConfirm": "Delete artwork {code} and its file? This cannot be undone.",
+    "back": "Back to library",
+    "notFound": "This artwork does not exist or was deleted.",
+    "details": "Artwork details",
+    "original": "Original file",
+    "download": "Download original PNG",
+    "downloading": "Downloading…",
+    "viewOriginal": "View full size",
+    "incomplete": "Incomplete upload",
+    "lastUpdate": "Last edit: {who}, {when}",
+    "readOnly": "Read only: your role can view but not edit.",
+    "techniques": {
+      "screen_print": "Screen print",
+      "dtf": "DTF",
+      "embroidery": "Embroidery",
+      "sublimation": "Sublimation",
+      "vinyl": "Vinyl",
+      "puff": "Puff",
+      "other": "Other"
+    },
+    "statuses": {
+      "active": "Active",
+      "archived": "Archived"
     }
   }
 }

@@ -54,19 +54,25 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
   return (
     <>
       <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4">
-          <nav className="flex items-center gap-4 text-sm">
-            <Link href={`/${lang}/`} className="font-semibold tracking-tight whitespace-nowrap">
-              <span className="sm:hidden">TRCO</span>
-              <span className="hidden sm:inline">{t.header.brand}</span>
-            </Link>
+        {/* En celular los módulos van en una segunda fila para que nada se salga de la pantalla. */}
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:h-14 sm:flex-nowrap sm:py-0">
+          <Link href={`/${lang}/`} className="font-semibold tracking-tight whitespace-nowrap">
+            <span className="sm:hidden">TRCO</span>
+            <span className="hidden sm:inline">{t.header.brand}</span>
+          </Link>
+          <nav className="order-last -mx-1 flex w-full items-center gap-4 overflow-x-auto px-1 pb-1 text-sm sm:order-none sm:mr-auto sm:w-auto sm:pb-0">
             {can(profile.role, "catalog.read") && (
-              <Link href={`/${lang}/garments/`} className="text-muted-foreground hover:text-foreground">
+              <Link href={`/${lang}/garments/`} className={linkCls(pathname, `/${lang}/garments`)}>
                 {t.nav.garments}
               </Link>
             )}
+            {can(profile.role, "catalog.read") && (
+              <Link href={`/${lang}/artworks/`} className={linkCls(pathname, `/${lang}/artworks`)}>
+                {t.nav.artworks}
+              </Link>
+            )}
             {can(profile.role, "users.manage") && (
-              <Link href={`/${lang}/admin/users/`} className="text-muted-foreground hover:text-foreground">
+              <Link href={`/${lang}/admin/users/`} className={linkCls(pathname, `/${lang}/admin/users`)}>
                 {t.nav.users}
               </Link>
             )}
@@ -87,6 +93,11 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
       <footer className="text-muted-foreground border-t py-6 text-center text-xs">{t.footer.rights}</footer>
     </>
   );
+}
+
+function linkCls(pathname: string, prefix: string) {
+  const active = pathname.startsWith(prefix);
+  return `whitespace-nowrap hover:text-foreground ${active ? "text-foreground font-medium" : "text-muted-foreground"}`;
 }
 
 function CenteredCard({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {

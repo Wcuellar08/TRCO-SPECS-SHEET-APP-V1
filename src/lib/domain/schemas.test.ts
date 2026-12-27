@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { artworkSchema, checkMeasurementSizes, garmentSchema, placementSchema, specMeasurementSchema, userSchema } from "./schemas";
 
-const png = { path: "artworks/a1/original/f1.png", contentType: "image/png", sizeBytes: 1000, originalName: "logo.png" };
 
 describe("garmentSchema", () => {
   it("acepta una playera con tallas en letras", () => {
@@ -20,12 +19,15 @@ describe("garmentSchema", () => {
 });
 
 describe("artworkSchema", () => {
-  it("solo acepta PNG", () => {
-    expect(artworkSchema.safeParse({ code: "AR-1", name: "Logo", technique: "dtf", file: png }).success).toBe(true);
-    expect(artworkSchema.safeParse({ code: "AR-1", name: "Logo", technique: "dtf", file: { ...png, contentType: "image/jpeg" } }).success).toBe(false);
+  it("acepta un diseño con tintas y tamaño en mm", () => {
+    const r = artworkSchema.safeParse({ code: "ar-1", name: "Logo", technique: "dtf", inkColors: [{ name: "Blanco", hex: "#FFFFFF" }], widthMm: 280 });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data).toMatchObject({ code: "AR-1", heightMm: null, status: "active" });
   });
-  it("rechaza rutas de archivo sospechosas", () => {
-    expect(artworkSchema.safeParse({ code: "AR-1", name: "Logo", technique: "dtf", file: { ...png, path: "https://evil.com/x.png" } }).success).toBe(false);
+  it("rechaza técnicas desconocidas, tamaños con decimales y colores mal escritos", () => {
+    expect(artworkSchema.safeParse({ code: "AR-1", name: "Logo", technique: "pintura" }).success).toBe(false);
+    expect(artworkSchema.safeParse({ code: "AR-1", name: "Logo", technique: "dtf", widthMm: 28.5 }).success).toBe(false);
+    expect(artworkSchema.safeParse({ code: "AR-1", name: "Logo", technique: "dtf", inkColors: [{ name: "x", hex: "rojo" }] }).success).toBe(false);
   });
 });
 
@@ -49,7 +51,7 @@ describe("medidas de ficha", () => {
 describe("placementSchema y userSchema", () => {
   it("valida un estampado en el pecho", () => {
     const r = placementSchema.safeParse({
-      artworkId: "a1", artworkCode: "AR-1", artworkName: "Logo", artworkFilePath: png.path,
+      artworkId: "a1", artworkCode: "AR-1", artworkName: "Logo", artworkFilePath: "artworks/AR-1",
       location: "front_left_chest", widthMm: 90, heightMm: 90,
       reference: { from: "costura del cuello", distanceMm: 80 }, technique: "screen_print", order: 0,
     });

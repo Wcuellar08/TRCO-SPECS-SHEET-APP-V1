@@ -14,8 +14,8 @@ Sistema de uso privado (solo usuarios autorizados) para crear y guardar las **fi
 | 2 | Diseño de la base de datos | ✅ Terminada |
 | 3 | Configuración de Firebase | ✅ Proyecto real `trco-spec-manager` (plan gratuito) |
 | 4 | Autenticación y permisos | ✅ Usuario + contraseña, códigos de invitación |
-| 5 | Biblioteca de prendas | ✅ Lista para revisión |
-| 6 | Biblioteca de diseños | ⏳ Pendiente |
+| 5 | Biblioteca de prendas | ✅ Terminada |
+| 6 | Biblioteca de diseños | ✅ Lista para revisión |
 | 7 | Plantillas de medición | ⏳ Pendiente |
 | 8 | Constructor de Spec Sheets | ⏳ Pendiente |
 | 9 | Historial de versiones | ⏳ Pendiente |

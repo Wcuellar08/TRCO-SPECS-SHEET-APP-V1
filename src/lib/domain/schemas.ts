@@ -111,22 +111,40 @@ export const garmentVariantSchema = z.object({
 });
 
 // ---------- artworks (solo PNG) ----------
+// ID del documento = código del diseño (único y no cambia).
+// Plan gratuito (sin Storage): el PNG ORIGINAL se guarda sin cambios, partido en
+// pedazos de 900 KB en la subcolección artworks/{código}/chunks (ver DATABASE.md).
 
 export const PRINT_TECHNIQUES = ["screen_print", "dtf", "embroidery", "sublimation", "vinyl", "puff", "other"] as const;
+export type PrintTechnique = (typeof PRINT_TECHNIQUES)[number];
+export const ARTWORK_STATUS = ["active", "archived"] as const;
+export type ArtworkStatus = (typeof ARTWORK_STATUS)[number];
 
+export const inkColorSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  hex: hexColor.nullable().default(null),
+  pantone: z.string().trim().max(30).default(""),
+});
+
+/** Datos que se pueden editar (el archivo no se reemplaza). */
 export const artworkSchema = z.object({
   code,
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(2000).default(""),
   technique: z.enum(PRINT_TECHNIQUES),
-  inkColors: z
-    .array(z.object({ name: z.string().trim().min(1).max(60), hex: hexColor.optional(), pantone: z.string().max(30).optional() }))
-    .max(16)
-    .default([]),
-  widthMm: millimeters.optional(),
-  heightMm: millimeters.optional(),
-  file: storedFile.extend({ contentType: z.literal("image/png") }),
-  status: z.enum(["active", "archived"]).default("active"),
+  inkColors: z.array(inkColorSchema).max(16).default([]),
+  widthMm: millimeters.nullable().default(null), // tamaño de impresión
+  heightMm: millimeters.nullable().default(null),
+  status: z.enum(ARTWORK_STATUS).default("active"),
+});
+
+/** Datos del archivo PNG original (los pone la app al subirlo). */
+export const artworkFileSchema = z.object({
+  originalName: z.string().min(1).max(200),
+  sizeBytes: z.number().int().positive().max(10 * 1024 * 1024),
+  widthPx: z.number().int().positive().max(20000),
+  heightPx: z.number().int().positive().max(20000),
+  chunkCount: z.number().int().min(1).max(12),
 });
 
 // ---------- measurementTemplates + subcolección fields ----------
@@ -271,7 +289,7 @@ export type AuditFields = {
 export type UserDoc = z.infer<typeof userSchema>;
 export type GarmentDoc = z.infer<typeof garmentSchema> & AuditFields;
 export type GarmentVariantDoc = z.infer<typeof garmentVariantSchema> & AuditFields & { specSheetId?: string };
-export type ArtworkDoc = z.infer<typeof artworkSchema> & AuditFields;
+export type ArtworkDoc = z.infer<typeof artworkSchema> & { file: z.infer<typeof artworkFileSchema> } & AuditFields;
 export type MeasurementTemplateDoc = z.infer<typeof measurementTemplateSchema> & AuditFields;
 export type MeasurementFieldDoc = z.infer<typeof measurementFieldSchema>;
 export type SpecSheetDoc = z.infer<typeof specSheetSchema> &

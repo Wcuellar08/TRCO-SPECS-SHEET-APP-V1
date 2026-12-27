@@ -34,7 +34,8 @@ config/setup                                ← existe cuando ya hay primer Admi
 garments/{código}                           ← ID = código de la prenda (HD-001)
 garmentVariants/{sku}                       ← un documento por color; ID = SKU (HD-001-NEGRO)
 garmentPhotos/{photoId}                     ← fotos JPEG comprimidas (plan gratuito, sin Storage)
-artworks/{artworkId}
+artworks/{código}                           ← ID = código del diseño (AR-001)
+  └─ chunks/{0..11}                         ← PNG original en pedazos de 900 KB (máx. 10 MB)
 measurementTemplates/{templateId}
   └─ fields/{fieldId}                       ← puntos de medida de la plantilla
 specSheets/{variantId}                      ← misma ID que la variante (1 ficha por color)
@@ -100,15 +101,20 @@ Decisión de TRCO (2026-12-08): con el plan gratuito no hay Cloud Storage, así 
 | width, height | entero | Tamaño de `image` |
 | createdAt, createdBy | | No se editan; solo el Administrador las borra |
 
-### `artworks/{artworkId}` — diseño (solo PNG)
+### `artworks/{código}` — diseño (solo PNG)
+Plan gratuito (sin Storage): el **PNG original se guarda sin cambios**, partido en pedazos de 900 KB en `artworks/{código}/chunks/{n}` (máx. 12 = 10 MB). Al descargar, la app los une y revisa que el tamaño coincida.
 | Campo | Tipo | Notas |
 |---|---|---|
-| code, name, description | texto | |
+| code | texto | Igual al ID; no cambia |
+| name, description | texto | |
 | technique | enum | screen_print, dtf, embroidery, sublimation, vinyl, puff, other |
-| inkColors | lista (máx. 16) | Nombre, hex y Pantone opcionales |
-| widthMm, heightMm | entero (mm) | Tamaño original |
-| file | archivo PNG | Original conservado |
+| inkColors | lista (máx. 16) | `{ name, hex o null, pantone }` |
+| widthMm, heightMm | entero (mm) o null | Tamaño de impresión |
 | status | `active` \| `archived` | |
+| file | mapa | `originalName, sizeBytes, widthPx, heightPx, chunkCount`. No cambia: el archivo no se reemplaza |
+| thumb | bytes | Miniatura PNG (≤ 480 px, ≤ 150 KB, con transparencia) |
+| ready | booleano | `false` mientras se suben los pedazos; `true` cuando el archivo está completo |
+| **chunks/{n}**: data | bytes | Pedazo `n` del PNG (≤ 900 KB). No se edita; solo el Administrador lo borra |
 
 ### `measurementTemplates/{templateId}` y `fields/{fieldId}`
 | Campo | Tipo | Notas |

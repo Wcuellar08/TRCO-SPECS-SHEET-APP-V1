@@ -62,6 +62,14 @@ export const ERROR_MESSAGES = {
     es: "Primero elimina las fotos de este color.",
     en: "Delete this color's photos first.",
   },
+  PNG_INVALID: {
+    es: "El diseño debe ser un archivo PNG de hasta 10 MB.",
+    en: "The artwork must be a PNG file up to 10 MB.",
+  },
+  FILE_INCOMPLETE: {
+    es: "El archivo está incompleto (la subida se interrumpió). Elimina este diseño y súbelo de nuevo.",
+    en: "The file is incomplete (the upload was interrupted). Delete this artwork and upload it again.",
+  },
   IMAGE_INVALID: {
     es: "Solo se aceptan fotos PNG, JPG o JPEG de hasta 25 MB.",
     en: "Only PNG, JPG or JPEG photos up to 25 MB are allowed.",

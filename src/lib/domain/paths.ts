@@ -18,6 +18,7 @@ export const COLLECTIONS = {
 } as const;
 
 export const SUBCOLLECTIONS = {
+  artworkChunks: "chunks",
   templateFields: "fields",
   measurements: "measurements",
   placements: "placements",

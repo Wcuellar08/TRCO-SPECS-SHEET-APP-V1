@@ -173,6 +173,62 @@ describe("colores y fotos", () => {
   });
 });
 
+describe("diseños (PNG original en pedazos)", () => {
+  const file = { originalName: "logo.png", sizeBytes: 1500000, widthPx: 3000, heightPx: 2000, chunkCount: 2 };
+  const artwork = (code: string, who: string, extra: Record<string, unknown> = {}) => ({
+    code, name: "Logo Raqoon", description: "", technique: "screen_print",
+    inkColors: [{ name: "Blanco", hex: "#FFFFFF", pantone: "" }], widthMm: 280, heightMm: 187, status: "active",
+    file, thumb: Bytes.fromUint8Array(new Uint8Array(500)), ready: false,
+    createdAt: serverTimestamp(), createdBy: who, updatedAt: serverTimestamp(), updatedBy: who, ...extra,
+  });
+  const chunk = (size = 1000) => ({ data: Bytes.fromUint8Array(new Uint8Array(size)) });
+  const touch = (who: string, extra: Record<string, unknown> = {}) => ({ updatedAt: serverTimestamp(), updatedBy: who, ...extra });
+
+  it("Editor sube un diseño completo: documento, pedazos y listo", async () => {
+    const db = as(env, "editor").firestore();
+    await assertSucceeds(setDoc(doc(db, "artworks/AR-001"), artwork("AR-001", "editor")));
+    await assertSucceeds(setDoc(doc(db, "artworks/AR-001/chunks/0"), chunk(921600)));
+    await assertSucceeds(setDoc(doc(db, "artworks/AR-001/chunks/1"), chunk()));
+    await assertFails(setDoc(doc(db, "artworks/AR-001/chunks/2"), chunk())); // más pedazos de los declarados
+    await assertSucceeds(updateDoc(doc(db, "artworks/AR-001"), touch("editor", { ready: true })));
+    await assertSucceeds(getDoc(doc(as(env, "viewer").firestore(), "artworks/AR-001/chunks/0")));
+  });
+
+  it("el archivo no se reemplaza ni se modifica", async () => {
+    const db = as(env, "editor").firestore();
+    await setDoc(doc(db, "artworks/AR-002"), artwork("AR-002", "editor"));
+    await setDoc(doc(db, "artworks/AR-002/chunks/0"), chunk());
+    await assertFails(setDoc(doc(db, "artworks/AR-002/chunks/0"), chunk(10))); // sobrescribir
+    await assertFails(updateDoc(doc(db, "artworks/AR-002"), touch("editor", { file: { ...file, sizeBytes: 9 } })));
+    await assertFails(updateDoc(doc(db, "artworks/AR-002"), touch("editor", { thumb: Bytes.fromUint8Array(new Uint8Array(5)) })));
+    await updateDoc(doc(db, "artworks/AR-002"), touch("editor", { ready: true }));
+    await assertFails(setDoc(doc(db, "artworks/AR-002/chunks/1"), chunk())); // ya está listo
+    await assertFails(updateDoc(doc(db, "artworks/AR-002"), touch("editor", { ready: false })));
+    await assertSucceeds(updateDoc(doc(db, "artworks/AR-002"), touch("editor", { name: "Logo nuevo", inkColors: [] })));
+  });
+
+  it("valida los datos del diseño", async () => {
+    const db = as(env, "editor").firestore();
+    await assertFails(setDoc(doc(db, "artworks/AR-010"), artwork("AR-010", "editor", { ready: true })));
+    await assertFails(setDoc(doc(db, "artworks/AR-011"), artwork("AR-011", "editor", { technique: "pintura" })));
+    await assertFails(setDoc(doc(db, "artworks/AR-012"), artwork("AR-012", "editor", { widthMm: 28.5 })));
+    await assertFails(setDoc(doc(db, "artworks/AR-013"), artwork("AR-013", "editor", { inkColors: [{ name: "x", hex: "rojo", pantone: "" }] })));
+    await assertFails(setDoc(doc(db, "artworks/AR-014"), artwork("AR-014", "editor", { file: { ...file, chunkCount: 13 } })));
+    await assertFails(setDoc(doc(db, "artworks/AR-015"), artwork("AR-016", "editor")));
+    await assertFails(setDoc(doc(db, "artworks/AR-017/chunks/0"), chunk())); // sin diseño
+  });
+
+  it("el Visualizador no sube; solo el Administrador elimina", async () => {
+    await assertFails(setDoc(doc(as(env, "viewer").firestore(), "artworks/AR-020"), artwork("AR-020", "viewer")));
+    await setDoc(doc(as(env, "editor").firestore(), "artworks/AR-021"), artwork("AR-021", "editor"));
+    await setDoc(doc(as(env, "editor").firestore(), "artworks/AR-021/chunks/0"), chunk());
+    await assertFails(deleteDoc(doc(as(env, "editor").firestore(), "artworks/AR-021/chunks/0")));
+    await assertFails(deleteDoc(doc(as(env, "editor").firestore(), "artworks/AR-021")));
+    await assertSucceeds(deleteDoc(doc(as(env, "admin").firestore(), "artworks/AR-021/chunks/0")));
+    await assertSucceeds(deleteDoc(doc(as(env, "admin").firestore(), "artworks/AR-021")));
+  });
+});
+
 describe("fichas técnicas", () => {
   it("las versiones aprobadas son inmutables y solo el Administrador las crea", async () => {
     const admin = as(env, "admin").firestore();
