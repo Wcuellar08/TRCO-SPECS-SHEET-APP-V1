@@ -2,6 +2,8 @@
 # Link: https://wcuellar08.github.io/TRCO-SPECS-SHEET-APP-V1/
 #
 # La configuración pública de Firebase está en .env.production (no son secretos).
+# Si existe el secreto FIREBASE_SERVICE_ACCOUNT, también publica firestore.rules
+# en Firebase automáticamente (ver DEPLOYMENT.md).
 name: Publicar en GitHub Pages
 
 on:
@@ -38,8 +40,24 @@ jobs:
         with:
           path: out
 
-  deploy:
+  # Publica las reglas de seguridad de Firestore (solo si ya se configuró el secreto).
+  rules:
     needs: build
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Publicar firestore.rules
+        run: node scripts/deploy-rules.mjs
+
+  deploy:
+    needs: [build, rules]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

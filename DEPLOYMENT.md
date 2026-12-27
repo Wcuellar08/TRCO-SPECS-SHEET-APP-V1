@@ -42,3 +42,17 @@ npm install
 npm run local      # emuladores + usuarios de prueba + app en http://localhost:3000
 npm run check      # lint + tipos + pruebas + reglas + build (lo mismo que CI)
 ```
+
+## Reglas de Firestore automáticas
+
+Cada vez que se publica la app (push a `main`), GitHub Actions también publica `firestore.rules` en Firebase con `scripts/deploy-rules.mjs`. Así no hay que copiarlas a mano en la consola.
+
+Configuración (una sola vez):
+1. Firebase Console → ⚙️ **Configuración del proyecto** → **Cuentas de servicio** → **Generar nueva clave privada**. Se descarga un archivo `.json`.
+2. Abre el archivo con el Bloc de notas, selecciona todo y cópialo.
+3. GitHub → repositorio → **Settings → Secrets and variables → Actions → New repository secret**. Nombre: `FIREBASE_SERVICE_ACCOUNT`. Valor: pega el contenido. **Add secret**.
+4. Borra el archivo `.json` de tu computadora (y vacía la papelera).
+
+> ⚠️ Esa clave es una llave maestra del proyecto: solo va en los secretos de GitHub. Nunca se sube al repositorio ni se comparte por chat.
+
+Si el secreto no existe, el paso se salta y las reglas se pueden seguir pegando a mano.
