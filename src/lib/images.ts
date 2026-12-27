@@ -62,3 +62,50 @@ export async function compressPhoto(file: File): Promise<CompressedPhoto> {
 export function bytesToObjectUrl(bytes: Uint8Array): string {
   return URL.createObjectURL(new Blob([bytes as BlobPart], { type: "image/jpeg" }));
 }
+
+/**
+ * Dibujo técnico (flat sketch) para la ficha: lado mayor de 2000 px, menos de ~880 KB.
+ * Primero intenta PNG (líneas nítidas); si pesa mucho, usa JPEG de alta calidad.
+ * El fondo transparente queda blanco.
+ */
+export const SKETCH_MAX_PX = 2000;
+export const SKETCH_MAX_BYTES = 880_000;
+
+export type CompressedSketch = { image: Uint8Array; contentType: "image/png" | "image/jpeg"; width: number; height: number };
+
+export async function compressSketch(file: File): Promise<CompressedSketch> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    let { width, height } = fitWithin(bitmap.width, bitmap.height, SKETCH_MAX_PX);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("canvas");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (png && png.size <= SKETCH_MAX_BYTES) {
+        return { image: new Uint8Array(await png.arrayBuffer()), contentType: "image/png", width, height };
+      }
+      for (const quality of [0.92, 0.85, 0.75]) {
+        const jpg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (jpg && jpg.size <= SKETCH_MAX_BYTES) {
+          return { image: new Uint8Array(await jpg.arrayBuffer()), contentType: "image/jpeg", width, height };
+        }
+      }
+      width = Math.max(1, Math.round(width * 0.8));
+      height = Math.max(1, Math.round(height * 0.8));
+    }
+    throw new Error("too-large");
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** URL temporal para bytes de imagen con su tipo. */
+export function imageObjectUrl(bytes: Uint8Array, contentType: string): string {
+  return URL.createObjectURL(new Blob([bytes as BlobPart], { type: contentType }));
+}

@@ -19,9 +19,9 @@ const MODULES: { key: keyof Dictionary["home"]["modules"]; icon: LucideIcon; hre
   { key: "garments", icon: Shirt, href: "garments/" },
   { key: "artworks", icon: Palette, href: "artworks/" },
   { key: "templates", icon: Ruler, href: "templates/" },
-  { key: "specSheets", icon: FileText },
-  { key: "production", icon: ClipboardCheck },
-  { key: "pdf", icon: FileDown },
+  { key: "specSheets", icon: FileText, href: "specs/" },
+  { key: "production", icon: ClipboardCheck, href: "specs/" },
+  { key: "pdf", icon: FileDown, href: "specs/" },
 ];
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {

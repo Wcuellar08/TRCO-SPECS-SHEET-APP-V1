@@ -53,7 +53,7 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
   const { profile } = auth;
   return (
     <>
-      <header className="border-b">
+      <header className="border-b print:hidden">
         {/* En celular los módulos van en una segunda fila para que nada se salga de la pantalla. */}
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:h-14 sm:flex-nowrap sm:py-0">
           <Link href={`/${lang}/`} className="font-semibold tracking-tight whitespace-nowrap">
@@ -76,6 +76,11 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
                 {t.nav.templates}
               </Link>
             )}
+            {can(profile.role, "catalog.read") && (
+              <Link href={`/${lang}/specs/`} className={linkCls(pathname, `/${lang}/specs`)}>
+                {t.nav.specs}
+              </Link>
+            )}
             {can(profile.role, "users.manage") && (
               <Link href={`/${lang}/admin/users/`} className={linkCls(pathname, `/${lang}/admin/users`)}>
                 {t.nav.users}
@@ -95,7 +100,7 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
         </div>
       </header>
       {children}
-      <footer className="text-muted-foreground border-t py-6 text-center text-xs">{t.footer.rights}</footer>
+      <footer className="text-muted-foreground border-t py-6 text-center text-xs print:hidden">{t.footer.rights}</footer>
     </>
   );
 }

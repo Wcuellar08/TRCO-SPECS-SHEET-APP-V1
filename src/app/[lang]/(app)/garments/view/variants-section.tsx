@@ -1,7 +1,8 @@
 "use client";
 
 /** Colores (variantes) de una prenda y sus fotos. */
-import { ImagePlus, LoaderCircle, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { FileText, ImagePlus, LoaderCircle, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { BytesImage, BytesImageLink } from "@/components/bytes-image";
@@ -262,6 +263,11 @@ function VariantCard({
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={variant.status === "active" ? "secondary" : "outline"}>{t.statuses[variant.status]}</Badge>
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/${lang}/specs/view/?sku=${encodeURIComponent(variant.sku)}`} data-testid={`spec-link-${variant.sku}`}>
+              <FileText /> {t.variants.specSheet}
+            </Link>
+          </Button>
           {canWrite && (
             <Button size="icon" variant="ghost" className="size-8" onClick={() => setEditing(true)} aria-label={t.variants.edit} title={t.variants.edit}>
               <Pencil />

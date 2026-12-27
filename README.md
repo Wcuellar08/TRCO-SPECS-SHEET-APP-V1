@@ -16,12 +16,12 @@ Sistema de uso privado (solo usuarios autorizados) para crear y guardar las **fi
 | 4 | Autenticación y permisos | ✅ Usuario + contraseña, códigos de invitación |
 | 5 | Biblioteca de prendas | ✅ Terminada |
 | 6 | Biblioteca de diseños | ✅ Terminada |
-| 7 | Plantillas de medición | ✅ Lista para revisión |
-| 8 | Constructor de Spec Sheets | ⏳ Pendiente |
-| 9 | Historial de versiones | ⏳ Pendiente |
-| 10 | Producción y control de calidad | ⏳ Pendiente |
-| 11 | Generación de PDF | ⏳ Pendiente |
-| 12 | Pruebas y publicación | ⏳ Pendiente |
+| 7 | Plantillas de medición | ✅ Terminada |
+| 8 | Constructor de Spec Sheets | ✅ Lista para revisión |
+| 9 | Historial de versiones | ✅ Lista para revisión |
+| 10 | Producción y control de calidad | ✅ Lista para revisión |
+| 11 | Generación de PDF | ✅ Lista para revisión |
+| 12 | Pruebas y publicación | ✅ Publicada (pruebas automáticas + revisión de TRCO) |
 
 ## Tecnologías
 

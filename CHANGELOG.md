@@ -4,6 +4,16 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Fases 8 a 12 — Fichas técnicas, versiones, producción, calidad y PDF (2026-12-27)
+
+#### Añadido
+- **Fichas** (una por color): se crean desde el color de una prenda, copiando datos de la prenda y los puntos de una plantilla.
+- Secciones: Datos (estilo, material, fit, construcción, avíos), Medidas por talla, **Dibujo técnico** frente/espalda con **notas numeradas** sobre el dibujo, **Estampados** (diseño, ubicación, tamaño, referencia, técnica, tintas), **paleta de colores** automática, Etiquetas y empaque.
+- Flujo Borrador → En revisión → **Aprobada** (solo Administrador). Cada aprobación guarda una **versión inmutable**; editar una ficha aprobada la regresa a borrador. Historial con cambios de medidas entre versiones.
+- **Producción** (fábrica, fecha, versión, cantidades por talla) y **control de calidad** (medidas reales contra tolerancias, resultado sugerido).
+- **PDF tipo tech pack** de 3 páginas (dibujo + notas, estampados + paleta + etiquetas, tabla de medidas) con "Imprimir / Guardar PDF"; marca de agua BORRADOR si no está aprobada; PDF de cualquier versión aprobada.
+- Pruebas: 50 de reglas de seguridad, 73 unitarias y 33 de navegador para fichas.
+
 ### Fase 7 — Plantillas de medición (2026-12-27)
 
 #### Añadido

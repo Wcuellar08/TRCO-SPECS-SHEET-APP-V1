@@ -19,9 +19,8 @@ beforeEach(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, "garments/g1"), { code: "HD-001" });
     await setDoc(doc(db, "specSheets/v1"), { status: "approved" });
-    await setDoc(doc(db, "specSheets/v1/measurements/A"), { values: { M: 520 } });
+    await setDoc(doc(db, "specSheets/v1/qualityChecks/q1"), { result: "passed" });
     await setDoc(doc(db, "specSheets/v1/versions/v0001"), { status: "approved" });
-    await setDoc(doc(db, "specSheets/v1/versions/v0001/measurements/A"), { values: { M: 520 } });
     await setDoc(doc(db, "activityLogs/l1"), { action: "create" });
   });
 });
@@ -57,8 +56,8 @@ describe("lectura", () => {
       const db = as(env, who).firestore();
       await assertSucceeds(getDoc(doc(db, "garments/g1")));
       await assertSucceeds(getDoc(doc(db, "specSheets/v1")));
-      await assertSucceeds(getDoc(doc(db, "specSheets/v1/measurements/A")));
-      await assertSucceeds(getDoc(doc(db, "specSheets/v1/versions/v0001/measurements/A")));
+      await assertSucceeds(getDoc(doc(db, "specSheets/v1/qualityChecks/q1")));
+      await assertSucceeds(getDoc(doc(db, "specSheets/v1/versions/v0001")));
     }
   });
 
@@ -272,14 +271,88 @@ describe("plantillas de medición", () => {
 });
 
 describe("fichas técnicas", () => {
-  it("las versiones aprobadas son inmutables y solo el Administrador las crea", async () => {
+  const SKU = "HD-001-NEGRO";
+  const sheet = (who: string, extra: Record<string, unknown> = {}) => ({
+    sku: SKU, garmentCode: "HD-001", styleName: "Hoodie", colorName: "Negro", colorHex: "#111111", category: "hoodie",
+    sizeSystem: "letter", sizes: ["S", "M"], season: "", material: "", weightGsm: null, fit: "", construction: "", trims: "",
+    status: "draft", templateId: "", points: [], placements: [], callouts: [], sketchFront: "", sketchBack: "",
+    neckLabel: "", neckLabelArtwork: "", careLabel: "", careLabelArtwork: "", packaging: "", notes: "",
+    versionCount: 0, approvedVersion: 0,
+    createdAt: serverTimestamp(), createdBy: who, updatedAt: serverTimestamp(), updatedBy: who, ...extra,
+  });
+  const edit = (who: string, extra: Record<string, unknown> = {}) => ({ updatedAt: serverTimestamp(), updatedBy: who, ...extra });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `garmentVariants/${SKU}`), { garmentCode: "HD-001", sku: SKU });
+    });
+  });
+
+  it("Editor crea la ficha de un color existente; Visualizador no", async () => {
+    const editor = as(env, "editor").firestore();
+    await assertFails(setDoc(doc(as(env, "viewer").firestore(), `specSheets/${SKU}`), sheet("viewer")));
+    await assertFails(setDoc(doc(editor, "specSheets/NO-EXISTE"), sheet("editor", { sku: "NO-EXISTE" })));
+    await assertFails(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor", { garmentCode: "OTRA" })));
+    await assertFails(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor", { status: "approved" })));
+    await assertFails(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor", { versionCount: 3 })));
+    await assertFails(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor", { extra: 1 })));
+    await assertSucceeds(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor")));
+  });
+
+  it("el Editor edita y manda a revisión, pero no aprueba", async () => {
+    const editor = as(env, "editor").firestore();
+    await assertSucceeds(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor")));
+    await assertSucceeds(updateDoc(doc(editor, `specSheets/${SKU}`), edit("editor", { notes: "x", status: "in_review" })));
+    await assertFails(updateDoc(doc(editor, `specSheets/${SKU}`), edit("editor", { status: "approved", versionCount: 1, approvedVersion: 1 })));
+    await assertFails(updateDoc(doc(editor, `specSheets/${SKU}`), edit("editor", { versionCount: 5 })));
+    await assertFails(updateDoc(doc(as(env, "viewer").firestore(), `specSheets/${SKU}`), edit("viewer", { notes: "y" })));
+  });
+
+  it("el Administrador aprueba creando una versión que nunca cambia", async () => {
     const admin = as(env, "admin").firestore();
-    await assertFails(updateDoc(doc(admin, "specSheets/v1/versions/v0001"), { status: "draft" }));
-    await assertFails(deleteDoc(doc(admin, "specSheets/v1/versions/v0001")));
-    await assertFails(setDoc(doc(admin, "specSheets/v1/versions/v0001"), { status: "x" }));
-    await assertFails(updateDoc(doc(admin, "specSheets/v1/versions/v0001/measurements/A"), { values: { M: 1 } }));
-    await assertFails(setDoc(doc(as(env, "editor").firestore(), "specSheets/v1/versions/v0002"), { status: "approved" }));
-    await assertSucceeds(setDoc(doc(admin, "specSheets/v1/versions/v0002"), { status: "approved" }));
+    await assertSucceeds(setDoc(doc(admin, `specSheets/${SKU}`), sheet("admin")));
+    const approve = (n: number) => {
+      const batch = writeBatch(admin);
+      batch.set(doc(admin, `specSheets/${SKU}/versions/v000${n}`), { ...sheet("admin"), version: n, approvedBy: "admin", approvedAt: serverTimestamp(), note: "" });
+      batch.update(doc(admin, `specSheets/${SKU}`), edit("admin", { status: "approved", versionCount: n, approvedVersion: n }));
+      return batch.commit();
+    };
+    await assertFails(approve(2)); // salto de número
+    await assertSucceeds(approve(1));
+    await assertFails(updateDoc(doc(admin, `specSheets/${SKU}/versions/v0001`), { note: "cambio" }));
+    await assertFails(deleteDoc(doc(admin, `specSheets/${SKU}/versions/v0001`)));
+    // aprobada: editar contenido sin volver a borrador no se permite
+    await assertFails(updateDoc(doc(admin, `specSheets/${SKU}`), edit("admin", { notes: "z" })));
+    await assertSucceeds(updateDoc(doc(admin, `specSheets/${SKU}`), edit("admin", { notes: "z", status: "draft" })));
+    // con versiones no se borra
+    await assertFails(deleteDoc(doc(admin, `specSheets/${SKU}`)));
+    await assertFails(setDoc(doc(as(env, "editor").firestore(), `specSheets/${SKU}/versions/v0009`), { version: 9, approvedBy: "editor", approvedAt: serverTimestamp() }));
+  });
+
+  it("dibujos técnicos: se agregan pero nunca se modifican", async () => {
+    const editor = as(env, "editor").firestore();
+    await assertSucceeds(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor")));
+    const sketch = (extra: Record<string, unknown> = {}) => ({
+      sku: SKU, view: "front", contentType: "image/png", image: Bytes.fromUint8Array(new Uint8Array(1000)), width: 10, height: 10,
+      createdAt: serverTimestamp(), createdBy: "editor", ...extra,
+    });
+    await assertSucceeds(setDoc(doc(editor, "specSketches/s1"), sketch()));
+    await assertFails(setDoc(doc(editor, "specSketches/s2"), sketch({ image: Bytes.fromUint8Array(new Uint8Array(950000)) })));
+    await assertFails(setDoc(doc(editor, "specSketches/s3"), sketch({ sku: "NO-EXISTE" })));
+    await assertFails(setDoc(doc(editor, "specSketches/s4"), sketch({ contentType: "image/gif" })));
+    await assertFails(updateDoc(doc(editor, "specSketches/s1"), { width: 20 }));
+    await assertFails(setDoc(doc(as(env, "viewer").firestore(), "specSketches/s5"), sketch({ createdBy: "viewer" })));
+  });
+
+  it("producción y control de calidad", async () => {
+    const editor = as(env, "editor").firestore();
+    await assertSucceeds(setDoc(doc(editor, `specSheets/${SKU}`), sheet("editor")));
+    const audit = { createdAt: serverTimestamp(), createdBy: "editor", updatedAt: serverTimestamp(), updatedBy: "editor" };
+    await assertSucceeds(addDoc(collection(editor, `specSheets/${SKU}/productionNotes`), { version: 1, factory: "Taller", date: "2026-12-27", quantities: { S: 10 }, notes: "", ...audit }));
+    await assertSucceeds(addDoc(collection(editor, `specSheets/${SKU}/qualityChecks`), { version: 1, date: "2026-12-27", inspector: "", size: "M", measured: { A: 700 }, result: "passed", defects: "", notes: "", ...audit }));
+    await assertFails(addDoc(collection(editor, `specSheets/${SKU}/qualityChecks`), { version: 1, date: "2026-12-27", inspector: "", size: "M", measured: {}, result: "maybe", defects: "", notes: "", ...audit }));
+    await assertFails(addDoc(collection(editor, `specSheets/${SKU}/productionNotes`), { version: 1, factory: "", date: "ayer", quantities: {}, notes: "", ...audit }));
+    await assertFails(addDoc(collection(as(env, "viewer").firestore(), `specSheets/${SKU}/productionNotes`), { version: 1, factory: "", date: "2026-12-27", quantities: {}, notes: "", ...audit, createdBy: "viewer", updatedBy: "viewer" }));
+    await assertFails(addDoc(collection(editor, `specSheets/${SKU}/measurements`), { values: {} }));
   });
 });
 

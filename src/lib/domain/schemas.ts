@@ -177,98 +177,7 @@ export const measurementTemplateSchema = z
   })
   .and(sizeRun);
 
-/** Punto de medida (POM) antiguo; se mantiene para las subcolecciones de versiones. */
-export const measurementFieldSchema = z.object({
-  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/), // p. ej. "A", "B1"
-  name: bilingualText,
-  howToMeasure: bilingualText.optional(),
-  toleranceMm,
-  order: z.number().int().min(0).max(999),
-  guideImage: storedFile.optional(),
-});
-
-// ---------- specSheets (una por variante/color) ----------
-
-export const SPEC_SHEET_STATUS = ["draft", "in_review", "approved", "archived"] as const;
-
-export const specSheetSchema = z
-  .object({
-    garmentId: z.string().min(1),
-    variantId: z.string().min(1),
-    garmentCode: code,
-    garmentName: z.string().max(120),
-    colorName: z.string().max(60),
-    sourceTemplateId: z.string().optional(), // solo informativo: los campos ya fueron copiados
-    unit: z.literal("cm").default("cm"),
-    status: z.enum(SPEC_SHEET_STATUS).default("draft"),
-    materials: z
-      .array(z.object({ item: z.string().trim().min(1).max(120), detail: z.string().trim().max(300).default(""), quantity: z.string().max(40).default("") }))
-      .max(40)
-      .default([]),
-    careInstructions: bilingualText.optional(),
-    labelInstructions: bilingualText.optional(),
-    notes: z.string().trim().max(5000).default(""),
-  })
-  .and(sizeRun);
-
-/** Punto de medida de una ficha, con el valor por talla: { "S": 500, "M": 520 } (mm). */
-export const specMeasurementSchema = measurementFieldSchema.extend({
-  values: z.record(z.string(), millimeters),
-});
-
-export const PLACEMENT_LOCATIONS = [
-  "front_center",
-  "front_left_chest",
-  "front_right_chest",
-  "back_center",
-  "back_neck",
-  "left_sleeve",
-  "right_sleeve",
-  "hood",
-  "leg_left",
-  "leg_right",
-  "other",
-] as const;
-
-/** Ubicación de un estampado y sus medidas. */
-export const placementSchema = z.object({
-  artworkId: z.string().min(1),
-  artworkCode: code,
-  artworkName: z.string().max(120),
-  artworkFilePath: storagePath, // copia: la ficha conserva el archivo exacto usado
-  location: z.enum(PLACEMENT_LOCATIONS),
-  customLocation: z.string().trim().max(120).default(""),
-  widthMm: millimeters,
-  heightMm: millimeters,
-  reference: z.object({
-    from: z.string().trim().min(1).max(120), // p. ej. "costura del cuello"
-    distanceMm: z.number().int().min(0).max(MAX_MEASUREMENT_MM),
-  }),
-  technique: z.enum(PRINT_TECHNIQUES),
-  inkColors: z.array(z.string().trim().max(60)).max(16).default([]),
-  notes: z.string().trim().max(1000).default(""),
-  order: z.number().int().min(0).max(999),
-});
-
-export const productionNoteSchema = z.object({
-  versionNumber: z.number().int().positive().optional(),
-  factory: z.string().trim().max(120).default(""),
-  date: z.iso.date(),
-  quantities: z.record(z.string(), z.number().int().min(0)).default({}),
-  notes: z.string().trim().max(5000).default(""),
-});
-
-export const qualityCheckSchema = z.object({
-  versionNumber: z.number().int().positive(),
-  date: z.iso.date(),
-  inspector: z.string().trim().max(120).default(""),
-  size: z.string().min(1),
-  /** Medidas reales de la muestra por punto de medida (código -> mm). */
-  measured: z.record(z.string(), millimeters).default({}),
-  defects: z.array(z.string().trim().max(300)).max(30).default([]),
-  result: z.enum(["pending", "passed", "failed"]).default("pending"),
-  notes: z.string().trim().max(5000).default(""),
-});
+// Fichas técnicas, producción y calidad: ver spec-sheet.ts
 
 // ---------- activityLogs ----------
 
@@ -310,13 +219,6 @@ export type GarmentDoc = z.infer<typeof garmentSchema> & AuditFields;
 export type GarmentVariantDoc = z.infer<typeof garmentVariantSchema> & AuditFields & { specSheetId?: string };
 export type ArtworkDoc = z.infer<typeof artworkSchema> & { file: z.infer<typeof artworkFileSchema> } & AuditFields;
 export type MeasurementTemplateDoc = z.infer<typeof measurementTemplateSchema> & AuditFields;
-export type MeasurementFieldDoc = z.infer<typeof measurementFieldSchema>;
-export type SpecSheetDoc = z.infer<typeof specSheetSchema> &
-  AuditFields & { currentVersionNumber: number; latestApprovedVersionNumber?: number };
-export type SpecMeasurementDoc = z.infer<typeof specMeasurementSchema>;
-export type PlacementDoc = z.infer<typeof placementSchema>;
-export type ProductionNoteDoc = z.infer<typeof productionNoteSchema> & AuditFields;
-export type QualityCheckDoc = z.infer<typeof qualityCheckSchema> & AuditFields;
 export type ActivityLogDoc = z.infer<typeof activityLogSchema> & { at: Date };
 
 /**

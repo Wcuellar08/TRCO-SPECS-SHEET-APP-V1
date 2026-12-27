@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { artworkSchema, checkMeasurementSizes, garmentSchema, placementSchema, specMeasurementSchema, userSchema } from "./schemas";
+import { artworkSchema, checkMeasurementSizes, garmentSchema, userSchema } from "./schemas";
 
 
 describe("garmentSchema", () => {
@@ -32,15 +32,6 @@ describe("artworkSchema", () => {
 });
 
 describe("medidas de ficha", () => {
-  const base = { code: "A", name: { es: "Ancho de pecho", en: "Chest width" }, toleranceMm: 10, order: 0 };
-  it("acepta medidas enteras en mm", () => {
-    expect(specMeasurementSchema.safeParse({ ...base, values: { S: 500, M: 520 } }).success).toBe(true);
-  });
-  it("rechaza decimales en mm, negativos y cero", () => {
-    expect(specMeasurementSchema.safeParse({ ...base, values: { S: 500.5 } }).success).toBe(false);
-    expect(specMeasurementSchema.safeParse({ ...base, values: { S: -1 } }).success).toBe(false);
-    expect(specMeasurementSchema.safeParse({ ...base, values: { S: 0 } }).success).toBe(false);
-  });
   it("detecta tallas faltantes o sobrantes", () => {
     expect(checkMeasurementSizes(["S", "M"], { S: 500 })).toEqual({ missing: ["M"], unexpected: [], complete: false });
     expect(checkMeasurementSizes(["S"], { S: 500, XL: 600 }).unexpected).toEqual(["XL"]);
@@ -48,15 +39,7 @@ describe("medidas de ficha", () => {
   });
 });
 
-describe("placementSchema y userSchema", () => {
-  it("valida un estampado en el pecho", () => {
-    const r = placementSchema.safeParse({
-      artworkId: "a1", artworkCode: "AR-1", artworkName: "Logo", artworkFilePath: "artworks/AR-1",
-      location: "front_left_chest", widthMm: 90, heightMm: 90,
-      reference: { from: "costura del cuello", distanceMm: 80 }, technique: "screen_print", order: 0,
-    });
-    expect(r.success).toBe(true);
-  });
+describe("userSchema", () => {
   it("solo existen los tres roles", () => {
     expect(userSchema.safeParse({ username: "ana", displayName: "A", role: "admin", active: true }).success).toBe(true);
     expect(userSchema.safeParse({ username: "ana", displayName: "A", role: "owner", active: true }).success).toBe(false);

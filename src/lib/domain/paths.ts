@@ -14,6 +14,7 @@ export const COLLECTIONS = {
   artworks: "artworks",
   measurementTemplates: "measurementTemplates",
   specSheets: "specSheets",
+  specSketches: "specSketches",
   activityLogs: "activityLogs",
 } as const;
 

@@ -58,6 +58,18 @@ export const ERROR_MESSAGES = {
     es: "Primero elimina los colores de esta prenda.",
     en: "Delete this garment's colors first.",
   },
+  SHEET_EXISTS: {
+    es: "Este color ya tiene ficha técnica.",
+    en: "This color already has a spec sheet.",
+  },
+  HAS_VERSIONS: {
+    es: "Esta ficha tiene versiones aprobadas y no se puede eliminar.",
+    en: "This spec sheet has approved versions and can't be deleted.",
+  },
+  APPROVED_LOCKED: {
+    es: "Solo el Administrador puede aprobar fichas.",
+    en: "Only the Administrator can approve spec sheets.",
+  },
   HAS_PHOTOS: {
     es: "Primero elimina las fotos de este color.",
     en: "Delete this color's photos first.",

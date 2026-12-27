@@ -341,28 +341,104 @@ service cloud.firestore {
     }
 
     // ---------- Fichas técnicas ----------
+    // Una ficha por color: ID = SKU (garmentVariants/{sku}). Todo el contenido va en el documento.
+    function validSheet(d, id) {
+      return d.keys().hasOnly(['sku', 'garmentCode', 'styleName', 'colorName', 'colorHex', 'category', 'sizeSystem', 'sizes',
+                               'season', 'material', 'weightGsm', 'fit', 'construction', 'trims', 'status', 'templateId',
+                               'points', 'placements', 'callouts', 'sketchFront', 'sketchBack',
+                               'neckLabel', 'neckLabelArtwork', 'careLabel', 'careLabelArtwork', 'packaging', 'notes',
+                               'versionCount', 'approvedVersion',
+                               'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && d.sku == id
+        && exists(/databases/$(database)/documents/garmentVariants/$(id))
+        && get(/databases/$(database)/documents/garmentVariants/$(id)).data.garmentCode == d.garmentCode
+        && d.styleName is string && d.styleName.size() > 0 && d.styleName.size() <= 120
+        && d.category in ['tshirt', 'long_sleeve', 'tank_top', 'polo', 'shirt', 'hoodie', 'crewneck', 'jacket',
+                          'joggers', 'shorts', 'pants', 'jeans', 'cap', 'accessory', 'other']
+        && d.sizeSystem in ['letter', 'numeric', 'one_size']
+        && d.sizes is list && d.sizes.size() >= 1 && d.sizes.size() <= 25
+        && d.status in ['draft', 'in_review', 'approved']
+        && d.points is list && d.points.size() <= 60
+        && d.placements is list && d.placements.size() <= 20
+        && d.callouts is list && d.callouts.size() <= 40
+        && d.versionCount is int && d.approvedVersion is int
+        && textMax(d, 'colorName', 60) && textMax(d, 'season', 60) && textMax(d, 'material', 300)
+        && textMax(d, 'fit', 120) && textMax(d, 'construction', 2000) && textMax(d, 'trims', 1000)
+        && textMax(d, 'templateId', 60) && textMax(d, 'sketchFront', 60) && textMax(d, 'sketchBack', 60)
+        && textMax(d, 'neckLabel', 500) && textMax(d, 'neckLabelArtwork', 30)
+        && textMax(d, 'careLabel', 1000) && textMax(d, 'careLabelArtwork', 30)
+        && textMax(d, 'packaging', 1000) && textMax(d, 'notes', 5000);
+    }
     match /specSheets/{sheetId} {
       allow read: if canRead();
-      allow create, update: if canEdit();
-      allow delete: if isAdmin();
+      allow create: if canEdit() && validSheet(request.resource.data, sheetId) && auditOnCreate(request.resource.data)
+        && request.resource.data.status == 'draft'
+        && request.resource.data.versionCount == 0 && request.resource.data.approvedVersion == 0;
+      allow update: if canEdit() && validSheet(request.resource.data, sheetId) && auditOnUpdate(request.resource.data)
+        && request.resource.data.garmentCode == resource.data.garmentCode
+        && (
+          // Editar o pasar a revisión: los contadores de versiones no cambian.
+          (request.resource.data.status != 'approved'
+            && request.resource.data.versionCount == resource.data.versionCount
+            && request.resource.data.approvedVersion == resource.data.approvedVersion)
+          ||
+          // Aprobar (solo Administrador): solo cambian estado y contadores, junto con la nueva versión.
+          (isAdmin() && request.resource.data.status == 'approved'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'versionCount', 'approvedVersion', 'updatedAt', 'updatedBy'])
+            && request.resource.data.versionCount == resource.data.versionCount + 1
+            && request.resource.data.approvedVersion == request.resource.data.versionCount)
+        );
+      // Una ficha con versiones aprobadas no se puede borrar.
+      allow delete: if isAdmin() && resource.data.versionCount == 0;
 
+      // Producción y control de calidad.
+      function validRecord(d, sub) {
+        return d.version is int && d.version >= 0 && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && textMax(d, 'notes', 5000)
+          && (sub == 'productionNotes'
+                ? d.keys().hasOnly(['version', 'factory', 'date', 'quantities', 'notes', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+                  && textMax(d, 'factory', 120) && d.quantities is map
+                : d.keys().hasOnly(['version', 'date', 'inspector', 'size', 'measured', 'result', 'defects', 'notes',
+                                    'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+                  && textMax(d, 'inspector', 120) && d.size is string && d.measured is map
+                  && d.result in ['passed', 'failed'] && textMax(d, 'defects', 2000));
+      }
       match /{sub}/{docId} {
-        allow read: if canRead() && sub in ['measurements', 'placements', 'productionNotes', 'qualityChecks'];
-        allow create, update: if canEdit() && sub in ['measurements', 'placements', 'productionNotes', 'qualityChecks'];
-        allow delete: if isAdmin() && sub in ['measurements', 'placements', 'productionNotes', 'qualityChecks'];
+        allow read: if canRead() && sub in ['productionNotes', 'qualityChecks'];
+        allow create: if canEdit() && sub in ['productionNotes', 'qualityChecks']
+          && exists(/databases/$(database)/documents/specSheets/$(sheetId))
+          && validRecord(request.resource.data, sub) && auditOnCreate(request.resource.data);
+        allow update: if canEdit() && sub in ['productionNotes', 'qualityChecks']
+          && validRecord(request.resource.data, sub) && auditOnUpdate(request.resource.data);
+        allow delete: if isAdmin() && sub in ['productionNotes', 'qualityChecks'];
       }
 
       // Versiones aprobadas: solo el Administrador las crea y NUNCA se modifican ni se borran.
       match /versions/{versionId} {
         allow read: if canRead();
-        allow create: if isAdmin() && !exists(/databases/$(database)/documents/specSheets/$(sheetId)/versions/$(versionId));
+        allow create: if isAdmin()
+          && request.resource.data.version is int
+          && request.resource.data.approvedBy == myUsername()
+          && request.resource.data.approvedAt == request.time
+          && getAfter(/databases/$(database)/documents/specSheets/$(sheetId)).data.versionCount == request.resource.data.version;
         allow update, delete: if false;
-        match /{sub}/{docId} {
-          allow read: if canRead();
-          allow create: if isAdmin();
-          allow update, delete: if false;
-        }
       }
+    }
+
+    // Dibujos técnicos (frente/espalda): imagen comprimida, nunca se modifica.
+    match /specSketches/{id} {
+      allow read: if canRead();
+      allow create: if canEdit()
+        && request.resource.data.keys().hasOnly(['sku', 'view', 'contentType', 'image', 'width', 'height', 'createdAt', 'createdBy'])
+        && request.resource.data.view in ['front', 'back']
+        && request.resource.data.contentType in ['image/png', 'image/jpeg']
+        && request.resource.data.image is bytes && request.resource.data.image.size() <= 921600
+        && request.resource.data.width is int && request.resource.data.height is int
+        && request.resource.data.createdBy == myUsername() && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/specSheets/$(request.resource.data.sku));
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     // ---------- Registro de actividades ----------

@@ -117,40 +117,27 @@ Decisión de TRCO (2026-12-27): los PNG originales (38–40 MB) se quedan en el 
 | ready | booleano | `false` mientras se suben los pedazos; `true` cuando el archivo está completo |
 | **chunks/{n}**: data | bytes | Pedazo `n` de la vista PNG (≤ 900 KB). No se edita; solo el Administrador lo borra |
 
-### `measurementTemplates/{templateId}` y `fields/{fieldId}`
+### `measurementTemplates/{templateId}` — plantilla de medición (Fase 7)
+
 | Campo | Tipo | Notas |
 |---|---|---|
-| name, category, sizeSystem, sizes | | Igual que en prendas |
-| unit | `cm` | |
-| **fields/**: code | texto | Ej. "A", "B1" |
-| **fields/**: name, howToMeasure | texto es/en | |
-| **fields/**: toleranceMm | entero (mm) | ± tolerancia |
-| **fields/**: order | entero | Orden en la tabla |
-| **fields/**: guideImage | archivo | Dibujo de cómo medir (opcional) |
+| name, category, status (`active`/`archived`), notes | texto | |
+| sizeSystem, sizes | texto, lista | Igual que en prendas |
+| points | lista (máx. 60) | `{code, name, nameEn, howTo, toleranceMm, values: {talla: mm}}` (ver `src/lib/domain/points.ts`) |
 
-### `specSheets/{variantId}` — ficha técnica
-| Campo | Tipo | Notas |
-|---|---|---|
-| garmentId, variantId | ID | |
-| garmentCode, garmentName, colorName | texto | Copias para listados y PDF |
-| sizeSystem, sizes, unit | | Copiadas al crear |
-| sourceTemplateId | ID | Solo informativo |
-| status | `draft` → `in_review` → `approved` → `archived` | |
-| currentVersionNumber | entero | Versión en la que se trabaja |
-| latestApprovedVersionNumber | entero | Última aprobada |
-| materials | lista (máx. 40) | Material, detalle, cantidad |
-| careInstructions, labelInstructions | texto es/en | |
-| notes | texto | |
+### `specSheets/{sku}` — ficha técnica, UNA POR COLOR (Fases 8–10)
 
-**`measurements/{fieldId}`**: los mismos campos que un punto de plantilla, más `values`: mapa talla → mm. Ej.: `{ "S": 500, "M": 520, "L": 540 }`. La app verifica que tenga todas las tallas de la ficha y avisa si una talla mayor mide menos que una menor.
+ID = SKU del color. Todo el contenido va en el documento (ver `src/lib/domain/spec-sheet.ts`):
+datos del estilo (styleName, season, material, weightGsm, fit, construction, trims), `sizes`, `points` (copiados de la plantilla),
+`placements` (máx. 20: diseño, ubicación, tamaño, referencia, técnica, tintas), `callouts` (máx. 40: notas numeradas sobre el dibujo, x/y de 0 a 1000),
+`sketchFront`/`sketchBack` (ID en `specSketches`), etiquetas (`neckLabel`, `careLabel` + diseño opcional), `packaging`, `notes`,
+`status` (`draft` → `in_review` → `approved`), `versionCount`, `approvedVersion`.
 
-**`placements/{placementId}`**: artworkId + copia de código, nombre y archivo del diseño; `location` (front_center, front_left_chest, back_center, back_neck, left_sleeve, hood, leg_left…), `widthMm`, `heightMm`, `reference` (`from`: "costura del cuello", `distanceMm`: 80), técnica, colores, notas.
-
-**`productionNotes/{noteId}`**: versión, fábrica/taller, fecha, cantidades por talla, notas.
-
-**`qualityChecks/{checkId}`**: versión, fecha, inspector, talla de la muestra, medidas reales por punto (mm), defectos, resultado (`pending`/`passed`/`failed`).
-
-**`versions/{vNNNN}`**: copia completa de la ficha al aprobar + `approvedAt`, `approvedBy`, y sus propias subcolecciones `measurements` y `placements`. Nunca cambia.
+- Editar una ficha aprobada la regresa a `draft`; la versión aprobada queda intacta.
+- `specSheets/{sku}/versions/v0001…` — copia completa e INMUTABLE de la ficha al aprobar (solo Administrador).
+- `specSheets/{sku}/productionNotes/{id}` — fábrica, fecha, versión usada, cantidades por talla.
+- `specSheets/{sku}/qualityChecks/{id}` — versión, talla, medidas reales por punto (mm), resultado aprobado/rechazado.
+- `specSketches/{id}` — dibujo técnico (PNG/JPEG ≤ 900 KB, máx. 2000 px). Nunca se modifica: así cada versión apunta a su dibujo exacto.
 
 ### `activityLogs/{logId}`
 | Campo | Tipo |
