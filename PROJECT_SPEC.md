@@ -69,7 +69,7 @@ La aplicación no tiene registro público. Solo un Administrador puede dar de al
 - Búsqueda y filtros por nombre, código, categoría, temporada y estado.
 
 ### RF-04 Biblioteca de diseños / artworks (Fase 6 ✅)
-- Subir diseños solo en **PNG** de hasta 10 MB (se conserva el original byte por byte, con transparencia; con el plan gratuito se guarda en Firestore en pedazos).
+- Subir diseños solo en **PNG** de hasta 50 MB (se conserva el original byte por byte, con transparencia; con el plan gratuito se guarda en Firestore en pedazos).
 - Datos del diseño: nombre, código, descripción, colores de tinta (con códigos Pantone opcionales), técnica (serigrafía, DTF, bordado, sublimación, vinil, otro), dimensiones originales.
 - Un diseño puede reutilizarse en varias prendas.
 

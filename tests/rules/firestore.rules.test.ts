@@ -213,9 +213,19 @@ describe("diseños (PNG original en pedazos)", () => {
     await assertFails(setDoc(doc(db, "artworks/AR-011"), artwork("AR-011", "editor", { technique: "pintura" })));
     await assertFails(setDoc(doc(db, "artworks/AR-012"), artwork("AR-012", "editor", { widthMm: 28.5 })));
     await assertFails(setDoc(doc(db, "artworks/AR-013"), artwork("AR-013", "editor", { inkColors: [{ name: "x", hex: "rojo", pantone: "" }] })));
-    await assertFails(setDoc(doc(db, "artworks/AR-014"), artwork("AR-014", "editor", { file: { ...file, chunkCount: 13 } })));
+    await assertFails(setDoc(doc(db, "artworks/AR-014"), artwork("AR-014", "editor", { file: { ...file, chunkCount: 58 } })));
     await assertFails(setDoc(doc(db, "artworks/AR-015"), artwork("AR-016", "editor")));
     await assertFails(setDoc(doc(db, "artworks/AR-017/chunks/0"), chunk())); // sin diseño
+    await assertFails(setDoc(doc(db, "artworks/AR-018"), artwork("AR-018", "editor", { file: { ...file, sizeBytes: 52428801 } })));
+  });
+
+  it("acepta PNG de hasta 50 MB (57 pedazos)", async () => {
+    const db = as(env, "editor").firestore();
+    await setDoc(doc(db, "artworks/AR-050"), artwork("AR-050", "editor", { file: { ...file, sizeBytes: 52428800, chunkCount: 57 } }));
+    await assertSucceeds(setDoc(doc(db, "artworks/AR-050/chunks/56"), chunk()));
+    await assertFails(setDoc(doc(db, "artworks/AR-050/chunks/57"), chunk()));
+    await assertFails(setDoc(doc(db, "artworks/AR-050/chunks/07"), chunk()));
+    await assertFails(setDoc(doc(db, "artworks/AR-050/chunks/x"), chunk()));
   });
 
   it("el Visualizador no sube; solo el Administrador elimina", async () => {

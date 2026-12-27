@@ -63,8 +63,8 @@ export const ERROR_MESSAGES = {
     en: "Delete this color's photos first.",
   },
   PNG_INVALID: {
-    es: "El diseño debe ser un archivo PNG de hasta 10 MB.",
-    en: "The artwork must be a PNG file up to 10 MB.",
+    es: "El diseño debe ser un archivo PNG de hasta 50 MB.",
+    en: "The artwork must be a PNG file up to 50 MB.",
   },
   FILE_INCOMPLETE: {
     es: "El archivo está incompleto (la subida se interrumpió). Elimina este diseño y súbelo de nuevo.",

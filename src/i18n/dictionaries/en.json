@@ -249,7 +249,7 @@
     "status": "Status",
     "description": "Description",
     "file": "PNG file",
-    "fileHint": "PNG only, up to 10 MB. The original file is kept, with its transparency. It cannot be replaced later.",
+    "fileHint": "PNG only, up to 50 MB. The original file is kept, with its transparency. It cannot be replaced later.",
     "fileChoose": "Choose PNG",
     "fileInfo": "{w} × {h} px · {mb} MB",
     "printSize": "Print size (cm)",

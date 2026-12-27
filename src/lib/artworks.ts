@@ -56,7 +56,7 @@ function toArtwork(id: string, d: Record<string, unknown>): Artwork {
     heightMm: typeof d.heightMm === "number" ? d.heightMm : null,
     status: (d.status as ArtworkStatus) ?? "active",
     file,
-    thumb: d.thumb instanceof Bytes ? d.thumb.toUint8Array() : null,
+    thumb: d.thumb instanceof Bytes && d.thumb.toUint8Array().length > 0 ? d.thumb.toUint8Array() : null,
     ready: d.ready === true,
     updatedAt: (d.updatedAt as { toDate?: () => Date } | undefined)?.toDate?.() ?? null,
     updatedBy: String(d.updatedBy ?? ""),
@@ -85,7 +85,7 @@ export function watchArtwork(db: Firestore, code: string, onData: (a: Artwork | 
   );
 }
 
-/** Revisa que el archivo sea un PNG real de hasta 10 MB y devuelve sus bytes y tamaño. */
+/** Revisa que el archivo sea un PNG real de hasta 50 MB y devuelve sus bytes y tamaño. */
 export async function readPngFile(file: File) {
   if (file.size > PNG_MAX_BYTES) throw new AppError("PNG_INVALID");
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -104,12 +104,8 @@ export async function createArtwork(
 ): Promise<string> {
   const data = parse(input);
   const png = await readPngFile(file);
-  let thumb: Uint8Array;
-  try {
-    thumb = await makePngThumb(png.bytes);
-  } catch {
-    throw new AppError("PNG_INVALID");
-  }
+  // Si el navegador no logra hacer la miniatura (archivo gigante en un iPad), se sube igual sin ella.
+  const thumb = await makePngThumb(png.bytes).catch(() => new Uint8Array(0));
   const parts = splitBytes(png.bytes);
   const ref = doc(db, COLLECTIONS.artworks, data.code);
   await runTransaction(db, async (tx) => {

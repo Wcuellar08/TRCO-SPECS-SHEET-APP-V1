@@ -4,7 +4,8 @@
  * partido en pedazos de 900 KB (un documento admite 1 MiB).
  */
 
-export const PNG_MAX_BYTES = 10 * 1024 * 1024;
+export const PNG_MAX_BYTES = 50 * 1024 * 1024; // decisión de TRCO (2026-12-27): máxima resolución
+export const MAX_CHUNKS = 57; // 50 MB / 900 KB
 export const CHUNK_BYTES = 900 * 1024;
 export const ARTWORK_THUMB_PX = 480;
 export const ARTWORK_THUMB_MAX_BYTES = 150_000;
@@ -42,7 +43,18 @@ export function joinBytes(parts: Uint8Array[]): Uint8Array {
 
 /** Miniatura PNG (conserva la transparencia) para listados. */
 export async function makePngThumb(bytes: Uint8Array): Promise<Uint8Array> {
-  const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: "image/png" }));
+  const blob = new Blob([bytes as BlobPart], { type: "image/png" });
+  const size = readPngSize(bytes);
+  // Para archivos enormes se pide al navegador que decodifique ya reducido (menos memoria en iPad).
+  const scale = size ? Math.min(1, (ARTWORK_THUMB_PX * 2) / Math.max(size.width, size.height)) : 1;
+  const bitmap =
+    size && scale < 1
+      ? await createImageBitmap(blob, {
+          resizeWidth: Math.max(1, Math.round(size.width * scale)),
+          resizeHeight: Math.max(1, Math.round(size.height * scale)),
+          resizeQuality: "high",
+        }).catch(() => createImageBitmap(blob))
+      : await createImageBitmap(blob);
   try {
     let max = ARTWORK_THUMB_PX;
     for (let attempt = 0; attempt < 6; attempt++) {

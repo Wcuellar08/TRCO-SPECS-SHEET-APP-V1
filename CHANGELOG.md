@@ -10,12 +10,13 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 #### Añadido
 - **Diseños** (`/artworks/`): lista con miniaturas sobre fondo de cuadritos (se ve la transparencia), búsqueda por código, nombre, tinta o Pantone, y filtros por técnica y estado.
-- Subir diseños **solo PNG** (hasta 10 MB). Se guarda el **original sin cambios** (plan gratuito: en pedazos dentro de Firestore) y una miniatura.
+- Subir diseños **solo PNG** (hasta 50 MB). Se guarda el **original sin cambios** (plan gratuito: en pedazos dentro de Firestore) y una miniatura.
 - Datos: código único, nombre, técnica (serigrafía, DTF, bordado, sublimación, vinil, puff, otra), colores de tinta con muestra y Pantone, tamaño de impresión en cm (el alto se calcula con la proporción del archivo) y estado.
 - Descargar el PNG original (idéntico byte por byte) y verlo en tamaño real.
 - El archivo no se puede reemplazar; solo el Administrador elimina diseños.
 - Encabezado en celular: los módulos pasan a una segunda fila.
-- 43 pruebas de reglas; 27 pruebas de punta a punta de diseños.
+- Límite de PNG subido a **50 MB** (decisión de TRCO: máxima resolución). La base de datos gratuita tiene 1 GB en total.
+- 44 pruebas de reglas; 30 pruebas de punta a punta de diseños.
 
 ### Fase 5 — Biblioteca de prendas (2026-12-08)
 

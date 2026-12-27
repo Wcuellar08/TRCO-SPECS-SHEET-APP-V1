@@ -113,7 +113,7 @@ export const garmentVariantSchema = z.object({
 // ---------- artworks (solo PNG) ----------
 // ID del documento = código del diseño (único y no cambia).
 // Plan gratuito (sin Storage): el PNG ORIGINAL se guarda sin cambios, partido en
-// pedazos de 900 KB en la subcolección artworks/{código}/chunks (ver DATABASE.md).
+// pedazos de 900 KB en la subcolección artworks/{código}/chunks (máx. 50 MB; ver DATABASE.md).
 
 export const PRINT_TECHNIQUES = ["screen_print", "dtf", "embroidery", "sublimation", "vinyl", "puff", "other"] as const;
 export type PrintTechnique = (typeof PRINT_TECHNIQUES)[number];
@@ -141,10 +141,10 @@ export const artworkSchema = z.object({
 /** Datos del archivo PNG original (los pone la app al subirlo). */
 export const artworkFileSchema = z.object({
   originalName: z.string().min(1).max(200),
-  sizeBytes: z.number().int().positive().max(10 * 1024 * 1024),
+  sizeBytes: z.number().int().positive().max(50 * 1024 * 1024),
   widthPx: z.number().int().positive().max(20000),
   heightPx: z.number().int().positive().max(20000),
-  chunkCount: z.number().int().min(1).max(12),
+  chunkCount: z.number().int().min(1).max(57),
 });
 
 // ---------- measurementTemplates + subcolección fields ----------
