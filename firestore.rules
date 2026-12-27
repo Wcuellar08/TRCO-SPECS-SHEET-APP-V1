@@ -320,15 +320,24 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
     }
+    // Plantilla de medición: los puntos de medida van dentro del documento (máx. 60).
+    function validTemplate(d) {
+      return d.keys().hasOnly(['name', 'category', 'sizeSystem', 'sizes', 'status', 'notes', 'points',
+                               'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.category in ['tshirt', 'long_sleeve', 'tank_top', 'polo', 'shirt', 'hoodie', 'crewneck', 'jacket',
+                          'joggers', 'shorts', 'pants', 'jeans', 'cap', 'accessory', 'other']
+        && d.sizeSystem in ['letter', 'numeric', 'one_size']
+        && d.sizes is list && d.sizes.size() >= 1 && d.sizes.size() <= 25
+        && d.status in ['active', 'archived']
+        && textMax(d, 'notes', 2000)
+        && d.points is list && d.points.size() <= 60;
+    }
     match /measurementTemplates/{id} {
       allow read: if canRead();
-      allow create, update: if canEdit();
+      allow create: if canEdit() && validTemplate(request.resource.data) && auditOnCreate(request.resource.data);
+      allow update: if canEdit() && validTemplate(request.resource.data) && auditOnUpdate(request.resource.data);
       allow delete: if isAdmin();
-      match /fields/{fieldId} {
-        allow read: if canRead();
-        allow create, update: if canEdit();
-        allow delete: if isAdmin();
-      }
     }
 
     // ---------- Fichas técnicas ----------

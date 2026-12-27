@@ -14,6 +14,7 @@
 import { z } from "zod";
 
 import { MAX_MEASUREMENT_MM } from "./measurements";
+import { pointListSchema } from "./points";
 import { GARMENT_CATEGORIES, SIZE_SYSTEMS, isValidSizeRun } from "./sizes";
 
 // ---------- Piezas comunes ----------
@@ -161,18 +162,22 @@ export const artworkFileSchema = z.object({
   chunkCount: z.number().int().min(1).max(10),
 });
 
-// ---------- measurementTemplates + subcolección fields ----------
+// ---------- measurementTemplates ----------
+// Los puntos de medida van DENTRO del documento (máx. 60), ver points.ts.
+
+export const TEMPLATE_STATUS = ["active", "archived"] as const;
 
 export const measurementTemplateSchema = z
   .object({
     name: z.string().trim().min(1).max(120),
     category: z.enum(GARMENT_CATEGORIES),
-    unit: z.literal("cm").default("cm"),
-    status: z.enum(["active", "archived"]).default("active"),
+    status: z.enum(TEMPLATE_STATUS).default("active"),
+    notes: z.string().trim().max(2000).default(""),
+    points: pointListSchema,
   })
   .and(sizeRun);
 
-/** Punto de medida (POM). Se usa en plantillas y se COPIA a cada ficha. */
+/** Punto de medida (POM) antiguo; se mantiene para las subcolecciones de versiones. */
 export const measurementFieldSchema = z.object({
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/), // p. ej. "A", "B1"
   name: bilingualText,

@@ -4,6 +4,15 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Fase 7 — Plantillas de medición (2026-12-27)
+
+#### Añadido
+- Sección **Plantillas**: puntos de medida reutilizables por tipo de prenda, con tolerancia (± cm) y medidas por talla (opcionales).
+- Puntos sugeridos por tipo (playera, hoodie, pantalón, gorra…), editables.
+- Graduación automática (↗): llena las tallas a partir de una medida y un salto por talla. Aviso si una talla mide menos que la anterior.
+- Duplicar plantillas. Las fichas copian los puntos: cambiar una plantilla no cambia fichas existentes.
+- Las reglas de Firestore se publican solas desde GitHub Actions (secreto `FIREBASE_SERVICE_ACCOUNT`).
+
 ### Diseños: originales en Google Drive (2026-12-27)
 
 > ⚠️ **Reglas de Firestore nuevas:** pegar `firestore.rules` en la consola de Firebase.

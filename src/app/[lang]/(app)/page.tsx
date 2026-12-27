@@ -18,7 +18,7 @@ import { getDictionary, type Dictionary } from "@/i18n/get-dictionary";
 const MODULES: { key: keyof Dictionary["home"]["modules"]; icon: LucideIcon; href?: string }[] = [
   { key: "garments", icon: Shirt, href: "garments/" },
   { key: "artworks", icon: Palette, href: "artworks/" },
-  { key: "templates", icon: Ruler },
+  { key: "templates", icon: Ruler, href: "templates/" },
   { key: "specSheets", icon: FileText },
   { key: "production", icon: ClipboardCheck },
   { key: "pdf", icon: FileDown },

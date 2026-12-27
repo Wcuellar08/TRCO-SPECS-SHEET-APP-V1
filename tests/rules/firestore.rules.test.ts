@@ -245,6 +245,32 @@ describe("diseños (vista PNG en pedazos, original en Google Drive)", () => {
   });
 });
 
+describe("plantillas de medición", () => {
+  const tpl = (who: string, extra: Record<string, unknown> = {}) => ({
+    name: "Playera", category: "tshirt", sizeSystem: "letter", sizes: ["S", "M"], status: "active", notes: "",
+    points: [{ code: "A", name: "Largo", nameEn: "", howTo: "", toleranceMm: 10, values: { S: 700 } }],
+    createdAt: serverTimestamp(), createdBy: who, updatedAt: serverTimestamp(), updatedBy: who, ...extra,
+  });
+
+  it("Editor crea y edita; Visualizador no; solo el Administrador elimina", async () => {
+    const editor = as(env, "editor").firestore();
+    await assertSucceeds(setDoc(doc(editor, "measurementTemplates/t1"), tpl("editor")));
+    await assertSucceeds(updateDoc(doc(editor, "measurementTemplates/t1"), { name: "Otra", updatedAt: serverTimestamp(), updatedBy: "editor" }));
+    await assertFails(setDoc(doc(as(env, "viewer").firestore(), "measurementTemplates/t2"), tpl("viewer")));
+    await assertFails(deleteDoc(doc(editor, "measurementTemplates/t1")));
+    await assertSucceeds(deleteDoc(doc(as(env, "admin").firestore(), "measurementTemplates/t1")));
+  });
+
+  it("valida los datos", async () => {
+    const db = as(env, "editor").firestore();
+    await assertFails(setDoc(doc(db, "measurementTemplates/x1"), tpl("editor", { category: "vestido" })));
+    await assertFails(setDoc(doc(db, "measurementTemplates/x2"), tpl("editor", { sizes: [] })));
+    await assertFails(setDoc(doc(db, "measurementTemplates/x3"), tpl("editor", { points: Array.from({ length: 61 }, () => ({})) })));
+    await assertFails(setDoc(doc(db, "measurementTemplates/x4"), tpl("editor", { extra: 1 })));
+    await assertFails(setDoc(doc(db, "measurementTemplates/x5"), tpl("admin")));
+  });
+});
+
 describe("fichas técnicas", () => {
   it("las versiones aprobadas son inmutables y solo el Administrador las crea", async () => {
     const admin = as(env, "admin").firestore();

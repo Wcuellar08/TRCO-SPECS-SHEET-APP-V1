@@ -12,7 +12,7 @@
     "title": "Fichas técnicas de prendas, en un solo lugar",
     "subtitle": "Guarda medidas por talla, diseños y especificaciones de producción de cada prenda, con historial de versiones y PDF listos para fábrica.",
     "statusTitle": "Estado del proyecto",
-    "statusBody": "Fase 6 de 12: biblioteca de diseños (PNG). Las demás secciones se irán activando fase por fase.",
+    "statusBody": "Fase 7 de 12: plantillas de medición. Siguen las fichas técnicas.",
     "comingSoon": "Próximamente",
     "modulesTitle": "Módulos",
     "modules": {
@@ -53,7 +53,8 @@
     "signedInAs": "Sesión iniciada como",
     "loading": "Cargando…",
     "garments": "Prendas",
-    "artworks": "Diseños"
+    "artworks": "Diseños",
+    "templates": "Plantillas"
   },
   "roles": {
     "admin": "Administrador",
@@ -302,5 +303,67 @@
     "downloadPreview": "Descargar vista PNG",
     "preview": "Vista guardada en la app",
     "previewIsOriginal": "Es el archivo original (era pequeño)."
+  },
+  "points": {
+    "code": "Código",
+    "name": "Punto de medida",
+    "nameEn": "Nombre en inglés (opcional)",
+    "howTo": "Cómo medir (opcional)",
+    "tolerance": "Tol. ± cm",
+    "actions": "Acciones",
+    "add": "Agregar punto",
+    "remove": "Quitar punto",
+    "up": "Subir",
+    "down": "Bajar",
+    "grade": "Graduar tallas automáticamente",
+    "gradePrompt": "¿Cuántos cm cambia por talla? Base: talla {size}. Ej.: 2 (o -1 si baja).",
+    "gradeNeedBase": "Escribe primero la medida de al menos una talla.",
+    "gradingWarning": "Esta talla mide menos que la anterior. Revisa si es correcto.",
+    "empty": "Sin puntos de medida.",
+    "hint": "Medidas en cm con máximo 1 decimal (ej.: 72.5). Puedes dejar tallas vacías y llenarlas después. El botón ↗ llena las demás tallas a partir de una.",
+    "problems": {
+      "code": "Revisa el código del punto {code}: 1 a 4 letras o números.",
+      "duplicate": "El código {code} está repetido.",
+      "name": "Falta el nombre del punto {code}.",
+      "tolerance": "Revisa la tolerancia del punto {code} (0 a 10 cm).",
+      "value": "Revisa la medida del punto {code}, talla {size} (cm, máx. 1 decimal)."
+    }
+  },
+  "templates": {
+    "title": "Plantillas de medición",
+    "subtitle": "Puntos de medida que se repiten en cada tipo de prenda. Al crear una ficha técnica se copian desde aquí.",
+    "new": "Nueva plantilla",
+    "search": "Buscar plantilla…",
+    "empty": "Todavía no hay plantillas. Crea la primera con \"Nueva plantilla\".",
+    "emptyFiltered": "Ninguna plantilla coincide.",
+    "name": "Nombre de la plantilla",
+    "namePlaceholder": "Ej.: Playera oversize",
+    "category": "Tipo de prenda",
+    "status": "Estado",
+    "statuses": {
+      "active": "Activa",
+      "archived": "Archivada"
+    },
+    "notes": "Notas",
+    "points": "Puntos de medida",
+    "pointsCount": "{n} puntos",
+    "suggest": "Cargar puntos sugeridos",
+    "suggestConfirm": "¿Reemplazar los puntos actuales por los sugeridos para este tipo de prenda?",
+    "suggestNone": "No hay puntos sugeridos para este tipo; agrégalos a mano.",
+    "create": "Crear plantilla",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Cambios guardados.",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "duplicate": "Duplicar",
+    "copyOf": "Copia de {name}",
+    "delete": "Eliminar plantilla",
+    "deleteConfirm": "¿Eliminar la plantilla \"{name}\"? Las fichas que ya la usaron no cambian.",
+    "back": "Volver a plantillas",
+    "notFound": "Esta plantilla no existe o fue eliminada.",
+    "lastUpdate": "Última edición: {who}, {when}",
+    "readOnly": "Solo lectura: tu rol puede consultar pero no editar.",
+    "copyHint": "Cambiar una plantilla NO cambia las fichas técnicas que ya se crearon con ella."
   }
 }

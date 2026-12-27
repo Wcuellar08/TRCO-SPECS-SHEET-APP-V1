@@ -12,7 +12,7 @@
     "title": "Garment spec sheets, all in one place",
     "subtitle": "Keep size-by-size measurements, artworks and production specs for every garment, with version history and factory-ready PDFs.",
     "statusTitle": "Project status",
-    "statusBody": "Phase 6 of 12: artwork library (PNG). The other sections will be enabled phase by phase.",
+    "statusBody": "Phase 7 of 12: measurement templates. Spec sheets come next.",
     "comingSoon": "Coming soon",
     "modulesTitle": "Modules",
     "modules": {
@@ -53,7 +53,8 @@
     "signedInAs": "Signed in as",
     "loading": "Loading…",
     "garments": "Garments",
-    "artworks": "Artworks"
+    "artworks": "Artworks",
+    "templates": "Templates"
   },
   "roles": {
     "admin": "Administrator",
@@ -302,5 +303,67 @@
     "downloadPreview": "Download PNG preview",
     "preview": "Preview stored in the app",
     "previewIsOriginal": "It is the original file (it was small)."
+  },
+  "points": {
+    "code": "Code",
+    "name": "Point of measure",
+    "nameEn": "English name (optional)",
+    "howTo": "How to measure (optional)",
+    "tolerance": "Tol. ± cm",
+    "actions": "Actions",
+    "add": "Add point",
+    "remove": "Remove point",
+    "up": "Move up",
+    "down": "Move down",
+    "grade": "Auto-grade sizes",
+    "gradePrompt": "How many cm per size? Base: size {size}. E.g. 2 (or -1 if it decreases).",
+    "gradeNeedBase": "First enter the measurement for at least one size.",
+    "gradingWarning": "This size measures less than the previous one. Check it.",
+    "empty": "No points of measure.",
+    "hint": "Measurements in cm with up to 1 decimal (e.g. 72.5). Sizes can be left empty. The ↗ button fills the other sizes from one.",
+    "problems": {
+      "code": "Check the code of point {code}: 1 to 4 letters or numbers.",
+      "duplicate": "Code {code} is repeated.",
+      "name": "Point {code} needs a name.",
+      "tolerance": "Check the tolerance of point {code} (0 to 10 cm).",
+      "value": "Check point {code}, size {size} (cm, up to 1 decimal)."
+    }
+  },
+  "templates": {
+    "title": "Measurement templates",
+    "subtitle": "Points of measure reused for each garment type. Spec sheets copy them from here.",
+    "new": "New template",
+    "search": "Search template…",
+    "empty": "No templates yet. Create the first one with \"New template\".",
+    "emptyFiltered": "No template matches.",
+    "name": "Template name",
+    "namePlaceholder": "E.g. Oversized tee",
+    "category": "Garment type",
+    "status": "Status",
+    "statuses": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "notes": "Notes",
+    "points": "Points of measure",
+    "pointsCount": "{n} points",
+    "suggest": "Load suggested points",
+    "suggestConfirm": "Replace the current points with the suggested ones?",
+    "suggestNone": "No suggestions for this type; add them manually.",
+    "create": "Create template",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Changes saved.",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "copyOf": "Copy of {name}",
+    "delete": "Delete template",
+    "deleteConfirm": "Delete template \"{name}\"? Spec sheets that used it don't change.",
+    "back": "Back to templates",
+    "notFound": "This template doesn't exist or was deleted.",
+    "lastUpdate": "Last edit: {who}, {when}",
+    "readOnly": "Read only: your role can view but not edit.",
+    "copyHint": "Changing a template does NOT change spec sheets already created from it."
   }
 }

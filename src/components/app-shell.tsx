@@ -71,6 +71,11 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Texts; childr
                 {t.nav.artworks}
               </Link>
             )}
+            {can(profile.role, "catalog.read") && (
+              <Link href={`/${lang}/templates/`} className={linkCls(pathname, `/${lang}/templates`)}>
+                {t.nav.templates}
+              </Link>
+            )}
             {can(profile.role, "users.manage") && (
               <Link href={`/${lang}/admin/users/`} className={linkCls(pathname, `/${lang}/admin/users`)}>
                 {t.nav.users}
