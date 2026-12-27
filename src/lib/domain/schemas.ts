@@ -112,8 +112,8 @@ export const garmentVariantSchema = z.object({
 
 // ---------- artworks (solo PNG) ----------
 // ID del documento = código del diseño (único y no cambia).
-// Plan gratuito (sin Storage): el PNG ORIGINAL se guarda sin cambios, partido en
-// pedazos de 900 KB en la subcolección artworks/{código}/chunks (máx. 50 MB; ver DATABASE.md).
+// Original en Google Drive (enlace); en Firestore va una vista PNG de hasta 4000 px / 8 MB
+// en pedazos de 900 KB en artworks/{código}/chunks (ver DATABASE.md).
 
 export const PRINT_TECHNIQUES = ["screen_print", "dtf", "embroidery", "sublimation", "vinyl", "puff", "other"] as const;
 export type PrintTechnique = (typeof PRINT_TECHNIQUES)[number];
@@ -126,6 +126,13 @@ export const inkColorSchema = z.object({
   pantone: z.string().trim().max(30).default(""),
 });
 
+/** Enlace al PNG original en Google Drive (decisión de TRCO, 2026-12-27). */
+export const driveUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^https:\/\/(drive|docs)\.google\.com\/\S*$/, "Enlace de Google Drive inválido / Invalid Google Drive link");
+
 /** Datos que se pueden editar (el archivo no se reemplaza). */
 export const artworkSchema = z.object({
   code,
@@ -136,15 +143,22 @@ export const artworkSchema = z.object({
   widthMm: millimeters.nullable().default(null), // tamaño de impresión
   heightMm: millimeters.nullable().default(null),
   status: z.enum(ARTWORK_STATUS).default("active"),
+  driveUrl: z.union([driveUrl, z.literal("")]).default(""),
 });
 
-/** Datos del archivo PNG original (los pone la app al subirlo). */
+/** Datos del archivo (los pone la app al subirlo; no cambian). */
 export const artworkFileSchema = z.object({
+  // PNG original (el que está en Google Drive)
   originalName: z.string().min(1).max(200),
-  sizeBytes: z.number().int().positive().max(50 * 1024 * 1024),
-  widthPx: z.number().int().positive().max(20000),
-  heightPx: z.number().int().positive().max(20000),
-  chunkCount: z.number().int().min(1).max(57),
+  sizeBytes: z.number().int().positive(),
+  widthPx: z.number().int().positive(),
+  heightPx: z.number().int().positive(),
+  // Vista guardada en la app
+  storedBytes: z.number().int().positive().max(8 * 1024 * 1024),
+  storedWidthPx: z.number().int().positive().max(4000),
+  storedHeightPx: z.number().int().positive().max(4000),
+  storedIsOriginal: z.boolean(),
+  chunkCount: z.number().int().min(1).max(10),
 });
 
 // ---------- measurementTemplates + subcolección fields ----------

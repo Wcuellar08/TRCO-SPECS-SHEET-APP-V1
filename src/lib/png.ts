@@ -1,11 +1,18 @@
 /**
  * Utilidades para archivos PNG (biblioteca de diseños).
- * Plan gratuito (sin Storage): el PNG original se guarda tal cual en Firestore,
- * partido en pedazos de 900 KB (un documento admite 1 MiB).
+ *
+ * Decisión de TRCO (2026-12-27): los PNG originales (38–40 MB) se quedan en el
+ * Google Drive de TRCO y la app guarda el enlace. En la app (Firestore, plan gratuito)
+ * se guarda una VISTA de alta calidad: PNG con transparencia, lado mayor hasta 4000 px
+ * y máximo 8 MB, partida en pedazos de 900 KB (un documento admite 1 MiB).
+ * Si el original ya es pequeño (≤ 8 MB y ≤ 4000 px), se guarda tal cual.
  */
 
-export const PNG_MAX_BYTES = 50 * 1024 * 1024; // decisión de TRCO (2026-12-27): máxima resolución
-export const MAX_CHUNKS = 57; // 50 MB / 900 KB
+export const PNG_MAX_BYTES = 200 * 1024 * 1024; // archivo que se puede elegir
+export const PREVIEW_MAX_PX = 4000;
+export const PREVIEW_MAX_BYTES = 8 * 1024 * 1024;
+export const PREVIEW_STEPS_PX = [4000, 3200, 2400, 1800, 1400, 1000];
+export const MAX_CHUNKS = 10; // 8 MB / 900 KB
 export const CHUNK_BYTES = 900 * 1024;
 export const ARTWORK_THUMB_PX = 480;
 export const ARTWORK_THUMB_MAX_BYTES = 150_000;
@@ -41,34 +48,56 @@ export function joinBytes(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-/** Miniatura PNG (conserva la transparencia) para listados. */
-export async function makePngThumb(bytes: Uint8Array): Promise<Uint8Array> {
-  const blob = new Blob([bytes as BlobPart], { type: "image/png" });
+/** Reduce un PNG a `maxPx` de lado mayor (conserva la transparencia). */
+async function resizePng(bytes: Uint8Array, maxPx: number): Promise<{ bytes: Uint8Array; width: number; height: number }> {
   const size = readPngSize(bytes);
-  // Para archivos enormes se pide al navegador que decodifique ya reducido (menos memoria en iPad).
-  const scale = size ? Math.min(1, (ARTWORK_THUMB_PX * 2) / Math.max(size.width, size.height)) : 1;
+  if (!size) throw new Error("not-png");
+  const scale = Math.min(1, maxPx / Math.max(size.width, size.height));
+  const width = Math.max(1, Math.round(size.width * scale));
+  const height = Math.max(1, Math.round(size.height * scale));
+  const blob = new Blob([bytes as BlobPart], { type: "image/png" });
+  // Se pide al navegador que decodifique ya reducido: usa mucha menos memoria (iPad).
   const bitmap =
-    size && scale < 1
-      ? await createImageBitmap(blob, {
-          resizeWidth: Math.max(1, Math.round(size.width * scale)),
-          resizeHeight: Math.max(1, Math.round(size.height * scale)),
-          resizeQuality: "high",
-        }).catch(() => createImageBitmap(blob))
+    scale < 1
+      ? await createImageBitmap(blob, { resizeWidth: width, resizeHeight: height, resizeQuality: "high" }).catch(() => createImageBitmap(blob))
       : await createImageBitmap(blob);
   try {
-    let max = ARTWORK_THUMB_PX;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (blob && blob.size <= ARTWORK_THUMB_MAX_BYTES) return new Uint8Array(await blob.arrayBuffer());
-      max = Math.round(max * 0.75);
-    }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    const out = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!out) throw new Error("encode");
+    return { bytes: new Uint8Array(await out.arrayBuffer()), width, height };
   } finally {
     bitmap.close();
+  }
+}
+
+export type Preview = { bytes: Uint8Array; width: number; height: number; isOriginal: boolean };
+
+/** Vista que se guarda en la app: el original si ya es pequeño, si no, la mayor que quepa en 8 MB. */
+export async function makePreview(bytes: Uint8Array): Promise<Preview> {
+  const size = readPngSize(bytes);
+  if (!size) throw new Error("not-png");
+  if (bytes.length <= PREVIEW_MAX_BYTES && Math.max(size.width, size.height) <= PREVIEW_MAX_PX) {
+    return { bytes, ...size, isOriginal: true };
+  }
+  for (const px of PREVIEW_STEPS_PX) {
+    const out = await resizePng(bytes, px);
+    if (out.bytes.length <= PREVIEW_MAX_BYTES) return { ...out, isOriginal: false };
+  }
+  throw new Error("too-large");
+}
+
+/** Miniatura PNG (conserva la transparencia) para listados. */
+export async function makePngThumb(bytes: Uint8Array): Promise<Uint8Array> {
+  for (let px = ARTWORK_THUMB_PX; px >= 120; px = Math.round(px * 0.75)) {
+    const out = await resizePng(bytes, px);
+    if (out.bytes.length <= ARTWORK_THUMB_MAX_BYTES) return out.bytes;
   }
   throw new Error("thumb-too-large");
 }

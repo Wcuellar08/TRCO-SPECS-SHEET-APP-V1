@@ -1,6 +1,7 @@
 /**
- * Biblioteca de diseños (Fase 6): solo PNG, se conserva el archivo original.
- * Plan gratuito: el PNG se guarda en Firestore en pedazos (ver src/lib/png.ts y firestore.rules).
+ * Biblioteca de diseños (Fase 6): solo PNG.
+ * Decisión de TRCO (2026-12-27): el original vive en Google Drive (driveUrl); en Firestore se
+ * guarda una vista PNG de alta calidad en pedazos (ver src/lib/png.ts y firestore.rules).
  */
 import {
   Bytes,
@@ -22,7 +23,7 @@ import { logActivity } from "@/lib/activity";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@/lib/domain/paths";
 import { artworkSchema, type ArtworkStatus, type PrintTechnique } from "@/lib/domain/schemas";
 import { AppError } from "@/lib/errors";
-import { joinBytes, makePngThumb, PNG_MAX_BYTES, readPngSize, splitBytes } from "@/lib/png";
+import { joinBytes, makePngThumb, makePreview, PNG_MAX_BYTES, readPngSize, splitBytes } from "@/lib/png";
 
 export type Actor = { uid: string; username: string };
 export type ArtworkInput = z.input<typeof artworkSchema>;
@@ -37,7 +38,11 @@ export type Artwork = {
   widthMm: number | null;
   heightMm: number | null;
   status: ArtworkStatus;
-  file: { originalName: string; sizeBytes: number; widthPx: number; heightPx: number; chunkCount: number };
+  driveUrl: string;
+  file: {
+    originalName: string; sizeBytes: number; widthPx: number; heightPx: number;
+    storedBytes: number; storedWidthPx: number; storedHeightPx: number; storedIsOriginal: boolean; chunkCount: number;
+  };
   thumb: Uint8Array | null;
   ready: boolean;
   updatedAt: Date | null;
@@ -55,6 +60,7 @@ function toArtwork(id: string, d: Record<string, unknown>): Artwork {
     widthMm: typeof d.widthMm === "number" ? d.widthMm : null,
     heightMm: typeof d.heightMm === "number" ? d.heightMm : null,
     status: (d.status as ArtworkStatus) ?? "active",
+    driveUrl: typeof d.driveUrl === "string" ? d.driveUrl : "",
     file,
     thumb: d.thumb instanceof Bytes && d.thumb.toUint8Array().length > 0 ? d.thumb.toUint8Array() : null,
     ready: d.ready === true,
@@ -85,7 +91,7 @@ export function watchArtwork(db: Firestore, code: string, onData: (a: Artwork | 
   );
 }
 
-/** Revisa que el archivo sea un PNG real de hasta 50 MB y devuelve sus bytes y tamaño. */
+/** Revisa que el archivo sea un PNG real y devuelve sus bytes y tamaño. */
 export async function readPngFile(file: File) {
   if (file.size > PNG_MAX_BYTES) throw new AppError("PNG_INVALID");
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -95,7 +101,7 @@ export async function readPngFile(file: File) {
 }
 
 /**
- * Crea el diseño y sube el PNG original:
+ * Crea el diseño y sube la vista PNG (el original queda en Google Drive):
  * 1) documento con ready = false, 2) pedazos del archivo, 3) ready = true.
  */
 export async function createArtwork(
@@ -104,9 +110,15 @@ export async function createArtwork(
 ): Promise<string> {
   const data = parse(input);
   const png = await readPngFile(file);
-  // Si el navegador no logra hacer la miniatura (archivo gigante en un iPad), se sube igual sin ella.
-  const thumb = await makePngThumb(png.bytes).catch(() => new Uint8Array(0));
-  const parts = splitBytes(png.bytes);
+  let preview;
+  try {
+    preview = await makePreview(png.bytes);
+  } catch {
+    throw new AppError("PNG_TOO_BIG_FOR_DEVICE");
+  }
+  // La miniatura se hace desde la vista (más rápido); si falla, se sube igual sin ella.
+  const thumb = await makePngThumb(preview.bytes).catch(() => new Uint8Array(0));
+  const parts = splitBytes(preview.bytes);
   const ref = doc(db, COLLECTIONS.artworks, data.code);
   await runTransaction(db, async (tx) => {
     if ((await tx.get(ref)).exists()) throw new AppError("CODE_TAKEN");
@@ -117,6 +129,10 @@ export async function createArtwork(
         sizeBytes: png.bytes.length,
         widthPx: png.width,
         heightPx: png.height,
+        storedBytes: preview.bytes.length,
+        storedWidthPx: preview.width,
+        storedHeightPx: preview.height,
+        storedIsOriginal: preview.isOriginal,
         chunkCount: parts.length,
       },
       thumb: Bytes.fromUint8Array(thumb),
@@ -151,7 +167,7 @@ export async function updateArtwork(db: Firestore, actor: Actor, code: string, i
   });
 }
 
-/** Descarga el PNG original completo (une los pedazos y revisa que esté entero). */
+/** Descarga la vista PNG guardada en la app (une los pedazos y revisa que esté entera). */
 export async function loadOriginal(db: Firestore, artwork: Artwork): Promise<Uint8Array> {
   const snap = await getDocs(collection(db, COLLECTIONS.artworks, artwork.code, SUBCOLLECTIONS.artworkChunks));
   const parts = snap.docs
@@ -159,7 +175,7 @@ export async function loadOriginal(db: Firestore, artwork: Artwork): Promise<Uin
     .sort((a, b) => a.n - b.n);
   if (parts.length !== artwork.file.chunkCount) throw new AppError("FILE_INCOMPLETE");
   const bytes = joinBytes(parts.map((p) => p.bytes));
-  if (bytes.length !== artwork.file.sizeBytes) throw new AppError("FILE_INCOMPLETE");
+  if (bytes.length !== artwork.file.storedBytes) throw new AppError("FILE_INCOMPLETE");
   return bytes;
 }
 

@@ -63,8 +63,12 @@ export const ERROR_MESSAGES = {
     en: "Delete this color's photos first.",
   },
   PNG_INVALID: {
-    es: "El diseño debe ser un archivo PNG de hasta 50 MB.",
-    en: "The artwork must be a PNG file up to 50 MB.",
+    es: "El diseño debe ser un archivo PNG (hasta 200 MB).",
+    en: "The artwork must be a PNG file (up to 200 MB).",
+  },
+  PNG_TOO_BIG_FOR_DEVICE: {
+    es: "Este dispositivo no pudo procesar un PNG tan grande. Inténtalo desde la computadora.",
+    en: "This device could not process such a large PNG. Try from a computer.",
   },
   FILE_INCOMPLETE: {
     es: "El archivo está incompleto (la subida se interrumpió). Elimina este diseño y súbelo de nuevo.",

@@ -173,12 +173,12 @@ describe("colores y fotos", () => {
   });
 });
 
-describe("diseños (PNG original en pedazos)", () => {
-  const file = { originalName: "logo.png", sizeBytes: 1500000, widthPx: 3000, heightPx: 2000, chunkCount: 2 };
+describe("diseños (vista PNG en pedazos, original en Google Drive)", () => {
+  const file = { originalName: "logo.png", sizeBytes: 40000000, widthPx: 9000, heightPx: 6000, storedBytes: 1500000, storedWidthPx: 4000, storedHeightPx: 2667, storedIsOriginal: false, chunkCount: 2 };
   const artwork = (code: string, who: string, extra: Record<string, unknown> = {}) => ({
     code, name: "Logo Raqoon", description: "", technique: "screen_print",
     inkColors: [{ name: "Blanco", hex: "#FFFFFF", pantone: "" }], widthMm: 280, heightMm: 187, status: "active",
-    file, thumb: Bytes.fromUint8Array(new Uint8Array(500)), ready: false,
+    driveUrl: "https://drive.google.com/file/d/abc123/view", file, thumb: Bytes.fromUint8Array(new Uint8Array(500)), ready: false,
     createdAt: serverTimestamp(), createdBy: who, updatedAt: serverTimestamp(), updatedBy: who, ...extra,
   });
   const chunk = (size = 1000) => ({ data: Bytes.fromUint8Array(new Uint8Array(size)) });
@@ -213,17 +213,23 @@ describe("diseños (PNG original en pedazos)", () => {
     await assertFails(setDoc(doc(db, "artworks/AR-011"), artwork("AR-011", "editor", { technique: "pintura" })));
     await assertFails(setDoc(doc(db, "artworks/AR-012"), artwork("AR-012", "editor", { widthMm: 28.5 })));
     await assertFails(setDoc(doc(db, "artworks/AR-013"), artwork("AR-013", "editor", { inkColors: [{ name: "x", hex: "rojo", pantone: "" }] })));
-    await assertFails(setDoc(doc(db, "artworks/AR-014"), artwork("AR-014", "editor", { file: { ...file, chunkCount: 58 } })));
+    await assertFails(setDoc(doc(db, "artworks/AR-014"), artwork("AR-014", "editor", { file: { ...file, chunkCount: 11 } })));
     await assertFails(setDoc(doc(db, "artworks/AR-015"), artwork("AR-016", "editor")));
     await assertFails(setDoc(doc(db, "artworks/AR-017/chunks/0"), chunk())); // sin diseño
-    await assertFails(setDoc(doc(db, "artworks/AR-018"), artwork("AR-018", "editor", { file: { ...file, sizeBytes: 52428801 } })));
+    await assertFails(setDoc(doc(db, "artworks/AR-018"), artwork("AR-018", "editor", { file: { ...file, storedBytes: 8388609 } })));
+    await assertFails(setDoc(doc(db, "artworks/AR-019"), artwork("AR-019", "editor", { file: { ...file, storedWidthPx: 4001 } })));
+    await assertFails(setDoc(doc(db, "artworks/AR-022"), artwork("AR-022", "editor", { driveUrl: "https://evil.com/x" })));
+    await assertFails(setDoc(doc(db, "artworks/AR-023"), artwork("AR-023", "editor", { driveUrl: "javascript:alert(1)" })));
+    await assertSucceeds(setDoc(doc(db, "artworks/AR-024"), artwork("AR-024", "editor", { driveUrl: "" })));
   });
 
-  it("acepta PNG de hasta 50 MB (57 pedazos)", async () => {
+  it("vista de hasta 8 MB (10 pedazos); el enlace de Drive se puede cambiar", async () => {
     const db = as(env, "editor").firestore();
-    await setDoc(doc(db, "artworks/AR-050"), artwork("AR-050", "editor", { file: { ...file, sizeBytes: 52428800, chunkCount: 57 } }));
-    await assertSucceeds(setDoc(doc(db, "artworks/AR-050/chunks/56"), chunk()));
-    await assertFails(setDoc(doc(db, "artworks/AR-050/chunks/57"), chunk()));
+    await setDoc(doc(db, "artworks/AR-050"), artwork("AR-050", "editor", { file: { ...file, storedBytes: 8388608, chunkCount: 10 } }));
+    await assertSucceeds(setDoc(doc(db, "artworks/AR-050/chunks/9"), chunk()));
+    await assertFails(setDoc(doc(db, "artworks/AR-050/chunks/10"), chunk()));
+    await assertSucceeds(updateDoc(doc(db, "artworks/AR-050"), touch("editor", { driveUrl: "https://drive.google.com/file/d/nuevo/view" })));
+    await assertFails(updateDoc(doc(db, "artworks/AR-050"), touch("editor", { driveUrl: "http://drive.google.com/x" })));
     await assertFails(setDoc(doc(db, "artworks/AR-050/chunks/07"), chunk()));
     await assertFails(setDoc(doc(db, "artworks/AR-050/chunks/x"), chunk()));
   });

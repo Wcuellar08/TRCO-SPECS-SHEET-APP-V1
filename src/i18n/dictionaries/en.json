@@ -249,7 +249,7 @@
     "status": "Status",
     "description": "Description",
     "file": "PNG file",
-    "fileHint": "PNG only, up to 50 MB. The original file is kept, with its transparency. It cannot be replaced later.",
+    "fileHint": "PNG only. You can pick your original file even if it is 40 MB or more: the app stores a high-quality preview (up to 4000 px, with transparency). The original stays in your Google Drive.",
     "fileChoose": "Choose PNG",
     "fileInfo": "{w} × {h} px · {mb} MB",
     "printSize": "Print size (cm)",
@@ -276,7 +276,7 @@
     "notFound": "This artwork does not exist or was deleted.",
     "details": "Artwork details",
     "original": "Original file",
-    "download": "Download original PNG",
+    "download": "Download PNG",
     "downloading": "Downloading…",
     "viewOriginal": "View full size",
     "incomplete": "Incomplete upload",
@@ -294,6 +294,13 @@
     "statuses": {
       "active": "Active",
       "archived": "Archived"
-    }
+    },
+    "driveUrl": "Link to the original in Google Drive",
+    "driveHint": "In Drive: right-click the file → Share → Copy link. Keep it \"Restricted\" so only you and your team can open it.",
+    "openDrive": "Open original in Google Drive",
+    "noDrive": "No link to the original in Google Drive.",
+    "downloadPreview": "Download PNG preview",
+    "preview": "Preview stored in the app",
+    "previewIsOriginal": "It is the original file (it was small)."
   }
 }

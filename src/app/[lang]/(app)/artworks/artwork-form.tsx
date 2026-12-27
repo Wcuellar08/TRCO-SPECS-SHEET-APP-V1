@@ -89,6 +89,7 @@ export function ArtworkForm({
           inkColors: inks.filter((i) => i.name.trim()).map((i) => ({ name: i.name, hex: i.hex, pantone: i.pantone })),
           widthMm: cmToMm(width),
           heightMm: cmToMm(height),
+          driveUrl: field("driveUrl").trim(),
         },
         picked?.file ?? null,
       );
@@ -230,6 +231,15 @@ export function ArtworkForm({
           </Button>
         )}
       </fieldset>
+
+      <div className={fieldCls}>
+        <Label htmlFor="a-drive">{t.driveUrl}</Label>
+        <Input
+          id="a-drive" name="driveUrl" type="url" inputMode="url" defaultValue={initial?.driveUrl} maxLength={500}
+          placeholder="https://drive.google.com/file/d/…" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+        />
+        <p className="text-muted-foreground text-xs">{t.driveHint}</p>
+      </div>
 
       <div className={fieldCls}>
         <Label htmlFor="a-description">{t.description}</Label>

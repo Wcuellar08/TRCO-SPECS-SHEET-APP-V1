@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Download, LoaderCircle, Maximize2, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, LoaderCircle, Maximize2, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -72,7 +72,8 @@ export function ArtworkDetail({ lang, t }: { lang: Locale; t: ArtworkTexts }) {
       } else {
         const link = document.createElement("a");
         link.href = url;
-        link.download = a.file.originalName.toLowerCase().endsWith(".png") ? a.file.originalName : `${a.code}.png`;
+        const base = a.file.originalName.replace(/\.png$/i, "") || a.code;
+        link.download = a.file.storedIsOriginal ? `${base}.png` : `${base}-${a.file.storedWidthPx}px.png`;
         link.click();
       }
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -98,6 +99,9 @@ export function ArtworkDetail({ lang, t }: { lang: Locale; t: ArtworkTexts }) {
     [t.technique, t.techniques[a.technique]],
     [t.printSize, a.widthMm && a.heightMm ? `${formatMmAsCm(a.widthMm)} × ${formatMmAsCm(a.heightMm)} cm` : a.widthMm ? `${formatMmAsCm(a.widthMm)} cm` : ""],
     [t.original, `${a.file.originalName} · ${t.fileInfo.replace("{w}", String(a.file.widthPx)).replace("{h}", String(a.file.heightPx)).replace("{mb}", formatMb(a.file.sizeBytes))}`],
+    [t.preview, a.file.storedIsOriginal
+      ? t.previewIsOriginal
+      : t.fileInfo.replace("{w}", String(a.file.storedWidthPx)).replace("{h}", String(a.file.storedHeightPx)).replace("{mb}", formatMb(a.file.storedBytes))],
   ];
 
   return (
@@ -141,9 +145,16 @@ export function ArtworkDetail({ lang, t }: { lang: Locale; t: ArtworkTexts }) {
           </div>
           {a.ready && (
             <div className="flex flex-wrap gap-2 border-t p-3">
-              <Button size="sm" onClick={() => original("download")} disabled={!!busy}>
+              {a.driveUrl && (
+                <Button size="sm" asChild>
+                  <a href={a.driveUrl} target="_blank" rel="noreferrer" data-testid="drive-link">
+                    <ExternalLink /> {t.openDrive}
+                  </a>
+                </Button>
+              )}
+              <Button size="sm" variant={a.driveUrl ? "outline" : "default"} onClick={() => original("download")} disabled={!!busy}>
                 {busy === "download" ? <LoaderCircle className="animate-spin" /> : <Download />}
-                {busy === "download" ? t.downloading : t.download}
+                {busy === "download" ? t.downloading : a.file.storedIsOriginal ? t.download : t.downloadPreview}
               </Button>
               <Button size="sm" variant="outline" onClick={() => original("view")} disabled={!!busy}>
                 {busy === "view" ? <LoaderCircle className="animate-spin" /> : <Maximize2 />} {t.viewOriginal}
@@ -193,6 +204,7 @@ export function ArtworkDetail({ lang, t }: { lang: Locale; t: ArtworkTexts }) {
                     </ul>
                   )}
                 </div>
+                {!a.driveUrl && <p className="text-muted-foreground text-xs">{t.noDrive}</p>}
                 {a.description && <p className="whitespace-pre-line">{a.description}</p>}
                 {a.updatedAt && (
                   <p className="text-muted-foreground text-xs">

@@ -249,7 +249,7 @@
     "status": "Estado",
     "description": "Descripción",
     "file": "Archivo PNG",
-    "fileHint": "Solo PNG, hasta 50 MB. Se guarda el archivo original, con su transparencia. No se puede reemplazar después.",
+    "fileHint": "Solo PNG. Puedes elegir tu archivo original aunque pese 40 MB o más: la app guarda una vista de alta calidad (hasta 4000 px, con transparencia). El original se queda en tu Google Drive.",
     "fileChoose": "Elegir PNG",
     "fileInfo": "{w} × {h} px · {mb} MB",
     "printSize": "Tamaño de impresión (cm)",
@@ -276,7 +276,7 @@
     "notFound": "Este diseño no existe o fue eliminado.",
     "details": "Datos del diseño",
     "original": "Archivo original",
-    "download": "Descargar PNG original",
+    "download": "Descargar PNG",
     "downloading": "Descargando…",
     "viewOriginal": "Ver en tamaño real",
     "incomplete": "Subida incompleta",
@@ -294,6 +294,13 @@
     "statuses": {
       "active": "Activo",
       "archived": "Archivado"
-    }
+    },
+    "driveUrl": "Enlace al original en Google Drive",
+    "driveHint": "En Drive: clic derecho en el archivo → Compartir → Copiar vínculo. Déjalo como \"Restringido\" para que solo tú y tu equipo puedan abrirlo.",
+    "openDrive": "Abrir original en Google Drive",
+    "noDrive": "Sin enlace al original en Google Drive.",
+    "downloadPreview": "Descargar vista PNG",
+    "preview": "Vista guardada en la app",
+    "previewIsOriginal": "Es el archivo original (era pequeño)."
   }
 }

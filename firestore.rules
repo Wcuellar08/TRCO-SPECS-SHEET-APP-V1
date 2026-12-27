@@ -246,9 +246,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // ---------- Diseños (solo PNG) ----------
-    // ID = código del diseño. El PNG ORIGINAL se guarda sin cambios en artworks/{código}/chunks/{n}
-    // (pedazos de hasta 900 KB, máximo 57 = 50 MB) porque el plan gratuito no incluye Storage.
-    // El archivo no se reemplaza: los datos del archivo (file) no cambian después de crear el diseño.
+    // ID = código del diseño. Decisión de TRCO (2026-12-27): el PNG original está en Google Drive
+    // (driveUrl) y aquí se guarda una VISTA PNG de alta calidad (≤ 4000 px, ≤ 8 MB) en
+    // artworks/{código}/chunks/{n} (pedazos de hasta 900 KB, máximo 10), porque el plan gratuito
+    // no incluye Storage. El archivo no se reemplaza: `file` y `thumb` no cambian después de crear el diseño.
     function validInk(c) {
       return c is map && c.keys().hasOnly(['name', 'hex', 'pantone'])
         && c.name is string && c.name.size() > 0 && c.name.size() <= 60
@@ -272,7 +273,7 @@ service cloud.firestore {
     }
     function validArtwork(d, id) {
       return d.keys().hasOnly(['code', 'name', 'description', 'technique', 'inkColors', 'widthMm', 'heightMm',
-                               'status', 'file', 'thumb', 'ready', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+                               'status', 'driveUrl', 'file', 'thumb', 'ready', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
         && d.code == id && validCode(id)
         && d.name is string && d.name.size() > 0 && d.name.size() <= 120
         && textMax(d, 'description', 2000)
@@ -280,11 +281,19 @@ service cloud.firestore {
         && validInks(d.inkColors)
         && mmOrNull(d.widthMm) && mmOrNull(d.heightMm)
         && d.status in ['active', 'archived']
-        && d.file is map && d.file.keys().hasOnly(['originalName', 'sizeBytes', 'widthPx', 'heightPx', 'chunkCount'])
+        && (!('driveUrl' in d) || d.driveUrl == ''
+            || (d.driveUrl is string && d.driveUrl.size() <= 500 && d.driveUrl.matches('^https://(drive|docs)[.]google[.]com/[^ ]*$')))
+        && d.file is map
+        && d.file.keys().hasOnly(['originalName', 'sizeBytes', 'widthPx', 'heightPx',
+                                  'storedBytes', 'storedWidthPx', 'storedHeightPx', 'storedIsOriginal', 'chunkCount'])
         && d.file.originalName is string && d.file.originalName.size() <= 200
-        && d.file.sizeBytes is int && d.file.sizeBytes > 0 && d.file.sizeBytes <= 52428800
+        && d.file.sizeBytes is int && d.file.sizeBytes > 0
         && d.file.widthPx is int && d.file.widthPx > 0 && d.file.heightPx is int && d.file.heightPx > 0
-        && d.file.chunkCount is int && d.file.chunkCount >= 1 && d.file.chunkCount <= 57
+        && d.file.storedBytes is int && d.file.storedBytes > 0 && d.file.storedBytes <= 8388608
+        && d.file.storedWidthPx is int && d.file.storedWidthPx > 0 && d.file.storedWidthPx <= 4000
+        && d.file.storedHeightPx is int && d.file.storedHeightPx > 0 && d.file.storedHeightPx <= 4000
+        && d.file.storedIsOriginal is bool
+        && d.file.chunkCount is int && d.file.chunkCount >= 1 && d.file.chunkCount <= 10
         && d.thumb is bytes && d.thumb.size() <= 150000
         && d.ready is bool;
     }

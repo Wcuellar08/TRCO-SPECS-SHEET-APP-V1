@@ -35,7 +35,7 @@ garments/{código}                           ← ID = código de la prenda (HD-0
 garmentVariants/{sku}                       ← un documento por color; ID = SKU (HD-001-NEGRO)
 garmentPhotos/{photoId}                     ← fotos JPEG comprimidas (plan gratuito, sin Storage)
 artworks/{código}                           ← ID = código del diseño (AR-001)
-  └─ chunks/{0..56}                         ← PNG original en pedazos de 900 KB (máx. 50 MB)
+  └─ chunks/{0..9}                          ← vista PNG (≤ 4000 px, ≤ 8 MB) en pedazos de 900 KB
 measurementTemplates/{templateId}
   └─ fields/{fieldId}                       ← puntos de medida de la plantilla
 specSheets/{variantId}                      ← misma ID que la variante (1 ficha por color)
@@ -102,7 +102,7 @@ Decisión de TRCO (2026-12-08): con el plan gratuito no hay Cloud Storage, así 
 | createdAt, createdBy | | No se editan; solo el Administrador las borra |
 
 ### `artworks/{código}` — diseño (solo PNG)
-Plan gratuito (sin Storage): el **PNG original se guarda sin cambios**, partido en pedazos de 900 KB en `artworks/{código}/chunks/{n}` (máx. 57 = 50 MB). Ojo: la base de datos gratuita tiene 1 GB en total. Al descargar, la app los une y revisa que el tamaño coincida.
+Decisión de TRCO (2026-12-27): los PNG originales (38–40 MB) se quedan en el **Google Drive** de TRCO y el diseño guarda el enlace (`driveUrl`). En la app (plan gratuito, sin Storage) se guarda una **vista PNG de alta calidad** con transparencia: lado mayor hasta 4000 px y máximo 8 MB, partida en pedazos de 900 KB en `artworks/{código}/chunks/{n}` (máx. 10). Si el original ya es pequeño (≤ 8 MB y ≤ 4000 px), se guarda tal cual. La base de datos gratuita tiene 1 GB en total (≈ 150+ diseños).
 | Campo | Tipo | Notas |
 |---|---|---|
 | code | texto | Igual al ID; no cambia |
@@ -111,10 +111,11 @@ Plan gratuito (sin Storage): el **PNG original se guarda sin cambios**, partido 
 | inkColors | lista (máx. 16) | `{ name, hex o null, pantone }` |
 | widthMm, heightMm | entero (mm) o null | Tamaño de impresión |
 | status | `active` \| `archived` | |
-| file | mapa | `originalName, sizeBytes, widthPx, heightPx, chunkCount`. No cambia: el archivo no se reemplaza |
+| driveUrl | texto | Enlace `https://drive.google.com/...` al PNG original (opcional, editable) |
+| file | mapa | Original: `originalName, sizeBytes, widthPx, heightPx`. Vista: `storedBytes, storedWidthPx, storedHeightPx, storedIsOriginal, chunkCount`. No cambia |
 | thumb | bytes | Miniatura PNG (≤ 480 px, ≤ 150 KB, con transparencia) |
 | ready | booleano | `false` mientras se suben los pedazos; `true` cuando el archivo está completo |
-| **chunks/{n}**: data | bytes | Pedazo `n` del PNG (≤ 900 KB). No se edita; solo el Administrador lo borra |
+| **chunks/{n}**: data | bytes | Pedazo `n` de la vista PNG (≤ 900 KB). No se edita; solo el Administrador lo borra |
 
 ### `measurementTemplates/{templateId}` y `fields/{fieldId}`
 | Campo | Tipo | Notas |

@@ -4,6 +4,15 @@ Formato basado en *Keep a Changelog*. Versiones según *Semantic Versioning*.
 
 ## [Sin publicar]
 
+### Diseños: originales en Google Drive (2026-12-27)
+
+> ⚠️ **Reglas de Firestore nuevas:** pegar `firestore.rules` en la consola de Firebase.
+
+#### Cambiado (decisión de TRCO)
+- Los PNG originales (38–40 MB) se quedan en **Google Drive**; cada diseño guarda el **enlace** y muestra el botón "Abrir original en Google Drive".
+- La app guarda una **vista PNG de alta calidad** con transparencia (hasta 4000 px y 8 MB). Si el archivo ya es pequeño, se guarda el original tal cual.
+- Se puede elegir un PNG de hasta 200 MB.
+
 ### Fase 6 — Biblioteca de diseños (2026-12-27)
 
 > ⚠️ **Reglas de Firestore nuevas:** pegar `firestore.rules` en la consola de Firebase.
